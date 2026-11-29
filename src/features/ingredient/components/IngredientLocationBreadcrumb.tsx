@@ -15,7 +15,7 @@ export function IngredientLocationBreadcrumb({ path, sectionHeader = false }: {
 
   return (
     <View accessible={sectionHeader || undefined} accessibilityRole={sectionHeader ? 'header' : undefined}
-      accessibilityLabel={sectionHeader ? path.join(', ') : undefined} style={styles.location}>
+      accessibilityLabel={sectionHeader ? path.join(', ') : undefined} style={[styles.location, sectionHeader && styles.sectionHeader]}>
       {path.map((part, index) => (
         <View key={index} style={styles.part}>
           {index > 0 ? <Image source={require('../../../../assets/chevron-left.svg')}
@@ -28,9 +28,11 @@ export function IngredientLocationBreadcrumb({ path, sectionHeader = false }: {
   );
 }
 
-const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
+const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   location: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
     paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.chilledBackground },
+  sectionHeader: { alignSelf: 'flex-start', marginHorizontal: spacing.md, paddingHorizontal: spacing.sm,
+    backgroundColor: mode === 'light' ? colors.navigationBackground : colors.toolbar, borderRadius: 16 },
   part: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   text: { color: colors.chilled, fontSize: 14, lineHeight: 21, fontWeight: '600', flexShrink: 1 },
 }));

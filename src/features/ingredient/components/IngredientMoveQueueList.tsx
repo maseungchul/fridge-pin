@@ -134,7 +134,9 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
           ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : undefined}
         ListEmptyComponent={<EmptyListState message={t(onAssign ? 'unassigned.emptyTitle' : 'queue.emptyTitle')}
           description={t(onAssign ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
-        renderSectionHeader={({ section }) => <IngredientLocationBreadcrumb path={section.path} sectionHeader />}
+        renderSectionHeader={({ section }) => <View style={section !== sections[0] ? styles.sectionSpacing : undefined}>
+          <IngredientLocationBreadcrumb path={section.path} sectionHeader />
+        </View>}
         renderItem={({ item, section }) => {
           const expiration = getIngredientExpirationStatus(item.expirationDate, undefined, t);
           const checked = selectedIds?.includes(item.id) ?? false;
@@ -186,6 +188,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerRight: { width: 48, marginRight: -COMPACT_HEADER_ICON_INSET },
   headerButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
+  sectionSpacing: { paddingTop: spacing.lg },
   guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
