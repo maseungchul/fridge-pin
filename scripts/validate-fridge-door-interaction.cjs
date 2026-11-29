@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const { createSourceLoader, loadSource } = require('./helpers/load-source.cjs');
 const { createRenderer } = require('./helpers/render-source.cjs');
 
-const { createRefrigeratorDraft } = loadSource('src/features/fridge/model/fridgeLayout');
+const { changeDraftDoorCount, createRefrigeratorDraft, removeDraftRow } = loadSource('src/features/fridge/model/fridgeLayout');
 const { defaultTranslate } = loadSource('src/i18n/translations');
 const { getAppTheme } = loadSource('src/theme/tokens');
 const viewport = { x: 0, y: 0, width: 375, height: 700 };
@@ -89,11 +89,53 @@ function createFixture() {
   const { HomeScreen } = load('src/screens/HomeScreen');
   const { IngredientSearchScreen } = load('src/screens/IngredientSearchScreen');
   const { IngredientPositionScreen } = load('src/screens/IngredientPositionScreen');
-  const { FridgeFocusView, FridgeInteriorMap } = load('src/features/fridge/components/FridgeInteriorMap');
+  const { FridgeFocusView, FridgeInteriorMap, getFridgeFocusGeometry } = load('src/features/fridge/components/FridgeInteriorMap');
   const shopping = load('src/db/shoppingRepository');
   return { body, slot, milk, unassigned, mount, HomeScreen, IngredientSearchScreen,
-    IngredientPositionScreen, FridgeFocusView, FridgeInteriorMap, shopping };
+    IngredientPositionScreen, FridgeFocusView, FridgeInteriorMap, getFridgeFocusGeometry, shopping };
 }
+
+test('양문형의 한 칸 본체는 넓게 표시하고 도어포켓은 가로로 스크롤할 수 있다', () => {
+  const { getFridgeFocusGeometry } = createFixture();
+  const draft = createRefrigeratorDraft();
+  const singleDoor = removeDraftRow(draft, draft.rows[1].id);
+  const row = singleDoor.rows[0];
+  const twoDoor = changeDraftDoorCount(singleDoor, row.id, 1);
+  const areaId = row.compartments[0].id;
+  const target = { areaId, returnAreaId: areaId, canvas: { x: 52, y: 100, width: 270, height: 540 } };
+  const sizeViewport = { width: viewport.width, height: 500 };
+
+  for (const { id } of twoDoor.rows[0].compartments) {
+    const opened = getFridgeFocusGeometry(twoDoor, { ...target, areaId: id }, viewport, sizeViewport, true);
+    const bodyLeft = opened.focusedLeft + opened.body.left;
+    const pocket = opened.pockets[0].frame;
+    const pocketLeft = opened.focusedLeft + pocket.left;
+    assert.ok(Math.abs(opened.height - 436) < 0.01);
+    assert.equal(opened.body.width, opened.height / 2);
+    assert.ok(bodyLeft >= 0 && bodyLeft + opened.body.width <= viewport.width);
+    assert.equal(pocket.height, opened.height);
+    assert.ok(pocketLeft < 0 || pocketLeft + pocket.width > viewport.width);
+    assert.ok(opened.scrollable);
+
+    // 홈에서는 폭과 중앙을 유지하고 도구 버튼 위의 공간까지만 늘어난다.
+    const lowerSpace = viewport.height - opened.focusedTop - opened.contentHeight;
+    for (const [toolbarHeight, expectedExtension] of [[lowerSpace - 60, 48], [lowerSpace - 10, 10], [lowerSpace + 10, 0]]) {
+      const home = getFridgeFocusGeometry(twoDoor, { ...target, areaId: id }, viewport, sizeViewport, true, toolbarHeight);
+      assert.ok(Math.abs(opened.focusedTop - home.focusedTop - expectedExtension) < 0.01);
+      assert.equal(home.body.width, opened.body.width);
+      assert.ok(Math.abs(home.body.height - opened.body.height - expectedExtension * 2) < 0.01);
+      assert.equal(home.pockets[0].frame.height, home.body.height);
+    }
+  }
+
+  const oneDoor = getFridgeFocusGeometry(singleDoor, { ...target, canvas: { ...target.canvas, width: 135 } }, viewport, sizeViewport, true);
+  const body = twoDoor.rows[0].compartments[0];
+  body.slots.push({ ...body.slots[0] });
+  const twoSlots = getFridgeFocusGeometry(twoDoor, target, viewport, sizeViewport, true);
+  assert.equal(oneDoor.body.width, twoSlots.body.width);
+  assert.equal(oneDoor.height, twoSlots.height);
+  assert.equal(twoSlots.scrollable, false);
+});
 
 const waitForLoad = () => new Promise(setImmediate);
 

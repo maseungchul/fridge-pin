@@ -152,6 +152,7 @@ const MAP_HEIGHT = 540;
 const MAP_PADDING = 10;
 const FOCUS_PADDING = 24;
 const SCROLL_INDICATOR_SPACE = 16;
+const SINGLE_SLOT_TWO_DOOR_VERTICAL_EXTENSION = 48;
 
 /** 같은 본체와 연결 포켓을 한 번씩 포함해 닫힌 도면의 재료 합계를 구한다. */
 function getAreaIngredientCounts(layout: FridgeLayout, areaIds: readonly string[], now?: Date) {
@@ -393,7 +394,7 @@ function FridgeCompartment({ group, row, rowIndex, rowCount, layout, now, select
 
 /** 공통 기준으로 크기를 정하고, 중앙 배치와 스크롤은 실제 표시 영역에 맞춘다. */
 export function getFridgeFocusGeometry(draft: FridgeInteriorMapProps['draft'], focus: FridgeFocusTarget,
-  viewport: LayoutRectangle, sizeViewport: FridgeDiagramSize = viewport, flushVerticalEdges = false) {
+  viewport: LayoutRectangle, sizeViewport: FridgeDiagramSize = viewport, flushVerticalEdges = false, bottomToolbarHeight?: number) {
   const rowIndex = draft.rows.findIndex(row => row.compartments.some(body => body.id === focus.areaId));
   if (rowIndex < 0) return null;
   const row = draft.rows[rowIndex];
@@ -417,11 +418,18 @@ export function getFridgeFocusGeometry(draft: FridgeInteriorMapProps['draft'], f
     getFridgeAreaEditSize(door.storageEnabled ? door.slots : [], false));
   const minimumWidth = Math.max(bodyMinimum.width, ...pocketMinimums.map(size => size.width * group.doors.length));
   const minimumHeight = Math.max(bodyMinimum.height, ...pocketMinimums.map(size => size.height));
+  const isSingleSlotTwoDoor = group.body.slots.length === 1
+    && row.doors.length === 2 && row.doors.every(door => door.kind === 'HINGED');
   function fitSize(indicatorHeight: number) {
     const availableBodyHeight = Math.max(1, sizingHeight - indicatorHeight);
     // 가용 공간에 먼저 맞추고 부족한 축만 보정해, 최소 너비 때문에 세로 길이까지 커지지 않게 한다.
     const ratio = Math.min(sizingWidth / source.width, availableBodyHeight / source.height);
-    return { width: Math.max(minimumWidth, source.width * ratio), height: Math.max(minimumHeight, source.height * ratio) };
+    const fittedHeight = source.height * ratio;
+    // 한 칸 양문형은 문마다 기본 도면 비율만큼 폭을 확보하고, 펼친 포켓은 가로로 스크롤한다.
+    const preferredWidth = isSingleSlotTwoDoor
+      ? Math.min(sizingWidth, fittedHeight * FRIDGE_ASPECT_RATIO * group.doors.length)
+      : 0;
+    return { width: Math.max(minimumWidth, source.width * ratio, preferredWidth), height: Math.max(minimumHeight, fittedHeight) };
   }
   function unfoldedWidth(bodyWidth: number) {
     return bodyWidth / group.doors.length * (group.doors.length + pocketCount) + pocketCount * HINGE_LENGTH;
@@ -430,9 +438,24 @@ export function getFridgeFocusGeometry(draft: FridgeInteriorMapProps['draft'], f
   // 너비 보정으로 새로 좌우 이동이 필요해지는 경우도 표시줄 높이를 확보한다.
   if (unfoldedWidth(size.width) > sizingWidth + 0.01) size = fitSize(SCROLL_INDICATOR_SPACE);
   const unitWidth = size.width / group.doors.length;
-  const height = size.height;
-  const fitRatio = height / source.height;
   const width = unitWidth * (group.doors.length + pocketCount) + pocketCount * HINGE_LENGTH;
+  const scrollable = width > availableWidth + 0.01;
+  // 홈의 끝 여백은 스크롤 내용에 넣어 평소 표시 영역을 미리 차감하지 않는다.
+  const baseContentHeight = size.height + (scrollable ? SCROLL_INDICATOR_SPACE : 0) + (flushVerticalEdges ? spacing.sm : 0);
+  // 최소 편집 높이가 들어오지 않으면 칸을 줄이지 않고 내부 도면만 상하 이동한다.
+  const verticalScrollable = baseContentHeight > availableHeight + 0.01;
+  const baseFocusedTop = verticalScrollable ? Math.max(0, (viewport.height - availableHeight) / 2)
+    : Math.max(0, Math.min((viewport.height - size.height) / 2, viewport.height - baseContentHeight));
+  // 한 칸 양문형은 기존 중앙을 기준으로 하단 도구 영역 위의 여유만큼 위아래로 늘린다.
+  const extension = isSingleSlotTwoDoor && !verticalScrollable && bottomToolbarHeight !== undefined
+    ? Math.min(SINGLE_SLOT_TWO_DOOR_VERTICAL_EXTENSION, baseFocusedTop,
+      Math.max(0, viewport.height - bottomToolbarHeight - baseFocusedTop - baseContentHeight))
+    : 0;
+  const height = size.height + extension * 2;
+  const fitRatio = height / source.height;
+  const focusedTop = baseFocusedTop - extension;
+  const contentHeight = baseContentHeight + extension * 2;
+  const scrollViewportHeight = verticalScrollable ? availableHeight : contentHeight;
 
   function place(frame: { left: number; top: number; width: number; height: number }, original: LayoutRectangle) {
     return { ...frame,
@@ -459,14 +482,6 @@ export function getFridgeFocusGeometry(draft: FridgeInteriorMapProps['draft'], f
     const unfoldOffset = pocket ? pocket.frame.left + (leftHinge ? frame.paddingRight : frame.paddingLeft) - unfoldedLeft : 0;
     return { door, frame, pocket, unfoldOffset };
   });
-  const scrollable = width > availableWidth + 0.01;
-  // 홈의 끝 여백은 스크롤 내용에 넣어 평소 표시 영역을 미리 차감하지 않는다.
-  const contentHeight = height + (scrollable ? SCROLL_INDICATOR_SPACE : 0) + (flushVerticalEdges ? spacing.sm : 0);
-  // 최소 편집 높이가 들어오지 않으면 칸을 줄이지 않고 내부 도면만 상하 이동한다.
-  const verticalScrollable = contentHeight > availableHeight + 0.01;
-  const scrollViewportHeight = verticalScrollable ? availableHeight : contentHeight;
-  const focusedTop = verticalScrollable ? Math.max(0, (viewport.height - availableHeight) / 2)
-    : Math.max(0, Math.min((viewport.height - height) / 2, viewport.height - contentHeight));
   // 한쪽 열림은 본체를 반대쪽 화면 끝에 맞추고, 양쪽 열림은 가운데에 둔다.
   const bodyLeft = leftDoors.length > 0 && rightDoors.length === 0
     ? viewport.width - FOCUS_PADDING - body.width
@@ -550,13 +565,14 @@ function FridgeScrollHint({ enabled, viewport, onSeen }: {
 /** 연결된 문은 함께 펼치고, 홈은 칸 선택·등록과 편집은 영역 선택을 호출자에게 전달한다. */
 export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase, selectedAreaId,
   scrollHintEnabled = false, scrollHintBlocked = false, onScrollHintSeen, onPhaseChange, onClose, onSelectArea,
-  selectedSlotIndex, selectedPositionId, markedPositionId, onSelectSlot, sizeViewport, ingredients, now, flushVerticalEdges = false, doorGaps = true }: {
+  selectedSlotIndex, selectedPositionId, markedPositionId, onSelectSlot, sizeViewport, ingredients, now, flushVerticalEdges = false, bottomToolbarHeight, doorGaps = true }: {
   draft: FridgeInteriorMapProps['draft']; target: FridgeFocusTarget; viewport: LayoutRectangle; phase: FridgeFocusPhase;
   ingredients?: Ingredient[];
   now?: Date;
   overlayHeight?: number;
   sizeViewport?: FridgeDiagramSize;
   flushVerticalEdges?: boolean;
+  bottomToolbarHeight?: number;
   doorGaps?: boolean;
   selectedAreaId?: string; onPhaseChange: (phase: FridgeFocusPhase) => void; onClose: () => void;
   scrollHintEnabled?: boolean; scrollHintBlocked?: boolean; onScrollHintSeen?: () => void;
@@ -577,7 +593,7 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
   const latestScrollPosition = useRef({ key: '', x: 0, y: 0 });
   const [closingScrollPosition, setClosingScrollPosition] = useState<typeof latestScrollPosition.current | null>(null);
   const previousVertical = useRef({ key: '', enabled: false });
-  const geometry = getFridgeFocusGeometry(draft, target, viewport, sizeViewport, flushVerticalEdges);
+  const geometry = getFridgeFocusGeometry(draft, target, viewport, sizeViewport, flushVerticalEdges, bottomToolbarHeight);
   const layout = getDraftLayout(draft, ingredients, t);
   const open = phase === 'open';
   const scrollKey = target.areaId;

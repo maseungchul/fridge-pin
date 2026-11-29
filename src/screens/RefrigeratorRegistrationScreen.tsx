@@ -508,7 +508,7 @@ export function RefrigeratorRegistrationScreen({
                 style={styles.scroll} onLayout={pageStep === 'configuration' ? layoutFocusViewport : undefined}>
                 {pageStep === 'configuration' && activeFocus && focusBounds ? (
                   <FridgeFocusView draft={draft} target={activeFocus} viewport={focusBounds} overlayHeight={stepHeight} phase={focusPhase}
-                    sizeViewport={diagramSizes.opened}
+                    sizeViewport={diagramSizes.opened} bottomToolbarHeight={0}
                     selectedAreaId={selectedAreaId ?? undefined}
                     scrollHintEnabled={!hasSeenScrollHint} onScrollHintSeen={markScrollHintSeen}
                     scrollHintBlocked={activeMenuCategory !== null}

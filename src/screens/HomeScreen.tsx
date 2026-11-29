@@ -357,7 +357,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
             style={StyleSheet.absoluteFill} onLayout={layoutFocusViewport}>
             {refrigerator && activeFocus && focusBounds ? (
               <FridgeFocusView draft={refrigerator} ingredients={ingredients} now={badgeDate} target={activeFocus} viewport={focusBounds} phase={focusPhase}
-                sizeViewport={diagramSizes.opened} flushVerticalEdges
+                sizeViewport={diagramSizes.opened} flushVerticalEdges bottomToolbarHeight={toolbarHeight}
                 selectedAreaId={selectedAreaId ?? undefined} scrollHintEnabled={!hasSeenScrollHint}
                 selectedSlotIndex={selectedSlot?.index ?? focusedSlotIndex}
                 selectedPositionId={selectedSlot ? selectedSlot.positionId : focusedPosition?.id}
