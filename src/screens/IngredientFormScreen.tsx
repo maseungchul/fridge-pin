@@ -11,6 +11,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -186,8 +187,9 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                     accessibilityState={{ disabled: !canSave || isSaving, busy: isSaving }} disabled={!canSave || isSaving}
                     onPress={saveIngredient} style={[styles.headerIconButton, styles.headerRightButton]}>
                     {isSaving ? <ActivityIndicator color={colors.text} accessibilityLabel={isEditing ? t('ingredient.updating') : t('ingredient.registering')} />
-                      : <MaterialDesignIcons name={isEditing ? 'checkbox-marked-circle-outline' : 'checkbox-marked-circle-plus-outline'}
-                        size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
+                      : <Image source={isEditing ? require('../../assets/ingredient-save.svg') : require('../../assets/ingredient-register.svg')}
+                        style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                        contentFit="contain" tintColor={colors.text} accessible={false} />}
                   </FeedbackPressable>
                 </Pressable>
               </View>
@@ -208,7 +210,8 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                   <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.selectDate')}
                     accessibilityState={{ disabled: isSaving, expanded: isDatePickerOpen }} disabled={isSaving}
                     onPress={toggleDatePicker} style={styles.dateButton}>
-                    <MaterialDesignIcons name="calendar-month" size={22} color={colors.text} accessible={false} />
+                    <Image source={require('../../assets/ingredient-calendar.svg')} style={{ width: 22, height: 22 }}
+                      contentFit="contain" tintColor={colors.text} accessible={false} />
                     <Text style={styles.date}>{draft.expirationDate ? formatDate(draft.expirationDate, t) : t('ingredient.datePlaceholder')}</Text>
                   </FeedbackPressable>
                   {draft.expirationDate ? (
@@ -220,7 +223,8 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                         setDraft(current => ({ ...current, expirationDate: null }));
                         setIsDatePickerOpen(false);
                       }}>
-                      <MaterialDesignIcons name="calendar-remove" size={24} color={colors.text} accessible={false} />
+                      <Image source={require('../../assets/ingredient-calendar-clear.svg')} style={{ width: 24, height: 24 }}
+                        contentFit="contain" tintColor={colors.text} accessible={false} />
                     </FeedbackPressable>
                   ) : null}
                 </View>
@@ -251,7 +255,8 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                         setIsTagPickerOpen(true);
                       }}>
                       {tags === null ? <ActivityIndicator color={colors.text} />
-                        : <MaterialDesignIcons name="tag-outline" size={22} color={colors.text} accessible={false} />}
+                        : <Image source={require('../../assets/ingredient-tag.svg')} style={{ width: 22, height: 22 }}
+                          contentFit="contain" tintColor={colors.text} accessible={false} />}
                       <Text style={styles.tagText}>{t('tag.label')}</Text>
                     </FeedbackPressable>
                   </View>

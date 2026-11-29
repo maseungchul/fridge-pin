@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { CenteredPickerPopup } from '@/components/CenteredPickerPopup';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { spacing, createThemedStyles } from '@/theme/tokens';
@@ -92,21 +92,24 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
           accessibilityLabel={view === 'days' ? t('calendar.previousMonth') : view === 'months' ? t('calendar.previousYear') : t('calendar.previousYears')}
           accessibilityState={{ disabled: previousDisabled }} disabled={previousDisabled}
           onPress={() => changePeriod(-1)} style={[styles.iconButton, styles.previousButton]}>
-          <MaterialDesignIcons name="chevron-left" size={24} color={colors.text} accessible={false} />
+          <Image source={require('../../../../assets/chevron-left.svg')} style={{ width: 24, height: 24 }}
+            contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>
         {view === 'years' ? <Text accessibilityRole="header" style={styles.period}>{period}</Text> : (
           <FeedbackPressable accessibilityRole="button" accessibilityLabel={view === 'days' ? t('calendar.selectYearMonth') : t('calendar.selectYear')}
             accessibilityValue={{ text: period }} disabled={disabled} accessibilityState={{ disabled }}
             onPress={() => { if (!disabled && !closed.current) setView(view === 'days' ? 'months' : 'years'); }} style={styles.periodButton}>
             <Text style={styles.periodText} maxFontSizeMultiplier={1.2}>{period}</Text>
-            <MaterialDesignIcons name="chevron-down" size={18} color={colors.text} accessible={false} />
+            <Image source={require('../../../../assets/chevron-down.svg')} style={{ width: 18, height: 18 }}
+              contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         )}
         <FeedbackPressable iconFeedback accessibilityRole="button"
           accessibilityLabel={view === 'days' ? t('calendar.nextMonth') : view === 'months' ? t('calendar.nextYear') : t('calendar.nextYears')}
           accessibilityState={{ disabled: nextDisabled }} disabled={nextDisabled}
           onPress={() => changePeriod(1)} style={[styles.iconButton, styles.nextButton]}>
-          <MaterialDesignIcons name="chevron-right" size={24} color={colors.text} accessible={false} />
+          <Image source={require('../../../../assets/chevron-left.svg')} style={{ width: 24, height: 24, transform: [{ scaleX: -1 }] }}
+            contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>
       </View>
       {view === 'days' ? (
@@ -180,7 +183,8 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
           const date = new Date();
           closeCalendar(formatCalendarDate(date.getFullYear(), date.getMonth(), date.getDate()));
         }}>
-        <MaterialDesignIcons name="calendar-today" size={18} color={colors.chilled} accessible={false} />
+        <Image source={require('../../../../assets/ingredient-calendar-today.svg')} style={{ width: 18, height: 18 }}
+          contentFit="contain" tintColor={colors.chilled} accessible={false} />
         <Text style={styles.todayButtonLabel}>{t('calendar.selectToday')}</Text>
       </FeedbackPressable>
     </CenteredPickerPopup>
