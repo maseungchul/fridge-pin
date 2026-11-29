@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, View }
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SelectionCheck } from '@/components/SelectionCheck';
@@ -58,21 +59,19 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
       <View style={styles.header}>
         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('more.back')}
           onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+          <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+            contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t(`settings.${section}`)}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
         {section === 'language' ? <View style={styles.section}>
-          <Text style={styles.description}>{t('settings.languageDescription')}</Text>
           <View style={styles.options}>
             {languages.map(option => (
               <FeedbackPressable key={option} accessibilityRole="radio" accessibilityLabel={languageNames[option]}
                 accessibilityLanguage={option === 'ko' ? 'ko-KR' : 'ja-JP'}
                 accessibilityState={{ checked: language === option, disabled: isChangingLanguage }} disabled={isChangingLanguage}
                 onPress={() => selectLanguage(option)} style={[styles.option, language === option && styles.selected]}>
-                <MaterialDesignIcons name={option === 'ko' ? 'syllabary-hangul' : 'syllabary-hiragana'}
-                  size={20} color={colors.text} accessible={false} />
                 <Text style={styles.optionLabel}>{languageNames[option]}</Text>
                 <SelectionCheck selected={language === option} />
               </FeedbackPressable>
