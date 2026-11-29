@@ -400,7 +400,9 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
                             accessibilityState={{ disabled: isLoading || error !== null || isChanging || isBusy }} disabled={isLoading || error !== null || isBusy}
                             interactionBlocked={isChanging} onPress={() => openForm()} style={[styles.headerIconButton, styles.headerRightButton]}>
-                            <MaterialDesignIcons name="plus" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                            <Image source={require('../../../../assets/ingredient-add.svg')}
+                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                              contentFit="contain" tintColor={colors.text} accessible={false} />
                           </FeedbackPressable>
                         </View>
                       )}
