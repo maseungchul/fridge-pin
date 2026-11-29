@@ -450,10 +450,12 @@ export function RefrigeratorRegistrationScreen({
                       <FormTextInput label={t('fridge.name')} accessibilityLabel={t('fridge.name')} value={draft.name} required
                         onChangeText={name => { if (!saving.current) setDraft(current => ({ ...current, name })); }}
                         editable={!isSaving} maxLength={50} containerStyle={styles.nameField}
-                        trailingElement={isEditing ? <PrimaryButton label={t('common.change')} variant="secondary" onPress={saveRefrigeratorName}
-                          disabled={!draft.name.trim() || draft.name.trim() === savedName || isUnavailable}
-                          interactionBlocked={isStepChanging} loading={isSaving} style={styles.nameSaveButton}
-                          labelStyle={styles.nameSaveLabel} /> : undefined} />
+                        trailingElement={isEditing ? <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.change')}
+                          onPress={saveRefrigeratorName} disabled={!draft.name.trim() || draft.name.trim() === savedName || isUnavailable || isSaving}
+                          interactionBlocked={isStepChanging} style={styles.nameSaveButton}>
+                          {isSaving ? <ActivityIndicator color={colors.chilled} /> : <Image source={require('../../assets/selection-checked.svg')}
+                            style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />}
+                        </FeedbackPressable> : undefined} />
                       <View style={styles.section}>
                         <View style={styles.sectionHeader}>
                           <Text style={styles.label}>{t('fridge.structure')}</Text>
@@ -679,17 +681,11 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   },
   nameSaveButton: {
     height: 44,
-    minWidth: 64,
+    width: 44,
     flexShrink: 0,
-    paddingHorizontal: spacing.md,
-    borderRadius: 8,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-  },
-  nameSaveLabel: {
-    color: colors.chilled,
-    fontSize: 14,
-    fontWeight: '700',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
   },
   sectionHeader: {
     gap: spacing.xs,
