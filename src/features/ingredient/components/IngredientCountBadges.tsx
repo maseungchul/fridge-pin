@@ -27,6 +27,13 @@ const lightGaugeColors = {
   expired: '#FFD0D1',
   unknown: '#E0E0D8',
 };
+// 다크 모드에서도 배경과 같은 계열의 어두운 색으로 게이지와 숫자를 표시한다.
+const darkGaugeColors = {
+  normal: '#294B34',
+  warning: '#663A1B',
+  expired: '#683138',
+  unknown: '#414A46',
+};
 
 /** 색을 구별하지 못하는 경우에도 실제 건수와 기한 상태를 함께 안내한다. */
 export function getIngredientCountLabel(counts: IngredientCounts, t: Translator = defaultTranslate) {
@@ -41,9 +48,9 @@ export function getIngredientCountLabel(counts: IngredientCounts, t: Translator 
 export function IngredientCountBadge({ count, kind, style }: {
   count?: number; kind: typeof badgeKinds[number]; style?: StyleProp<ViewStyle>;
 }) {
-  const { mode, colors, ingredientBadgeColors } = useAppTheme();
+  const { mode, ingredientBadgeColors } = useAppTheme();
   const backgroundColor = ingredientBadgeColors[kind];
-  const color = mode === 'light' ? lightGaugeColors[kind] : colors.badgeText;
+  const color = mode === 'light' ? lightGaugeColors[kind] : darkGaugeColors[kind];
   const iconSize = count === undefined ? 24 : 22;
   return (
     <View style={[styles.badge, count === undefined && styles.legendBadge, { backgroundColor }, style]}>
