@@ -4,7 +4,7 @@
  * 선택값·저장 중 입력 제한은 부모가 관리하며, 이 컴포넌트는 선택 결과만 부모에게 전달한다.
  * 입력 상태 갱신과 칸의 자동 위치 안내는 호출자가 담당한다.
  */
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { getIconChipTabStyles } from '@/components/IconChipTabs';
@@ -15,8 +15,8 @@ import type { DrawerCount } from '../model/fridgeLayout';
 import { useTranslation } from '@/i18n/LanguageProvider';
 
 const structureOptions = [
-  { value: 0, label: 'fridge.noSplit', icon: 'mirror-rectangle' },
-  { value: 2, label: 'fridge.twoColumns', icon: 'view-split-vertical' },
+  { value: 0, label: 'fridge.noSplit', icon: require('../../../../assets/fridge-slot-whole.svg') },
+  { value: 2, label: 'fridge.twoColumns', icon: require('../../../../assets/fridge-slot-split.svg') },
 ] as const;
 
 // 선택값과 변경 처리는 부모에게서 받고, 화면 제목과 선택 버튼의 접근성 이름을 분리한다.
@@ -53,8 +53,8 @@ export function SlotStructureSelector({ label, accessibilityLabel = label, value
       hitSlop={inline ? 2 : undefined} feedback={inline ? 'chip' : undefined} onPress={() => onChange(option.value)}
       style={inline ? [styles.segment, selectedValue === option.value && styles.selectedSegment]
         : [styles.option, selectedValue === option.value && styles.selected]}>
-      <MaterialDesignIcons name={option.icon} size={inline ? 16 : 18}
-        color={inline ? selectedValue === option.value ? colors.chilled : colors.textMuted : colors.text} accessible={false} />
+      <Image source={option.icon} style={{ width: inline ? 16 : 18, height: inline ? 16 : 18 }} contentFit="contain"
+        tintColor={inline ? selectedValue === option.value ? colors.chilled : colors.textMuted : colors.text} accessible={false} />
       <Text numberOfLines={1} style={inline ? [styles.segmentLabel, selectedValue === option.value && styles.selectedSegmentLabel]
         : [styles.label, styles.optionLabel]}>
         {t(inline ? option.value === 0 ? 'fridge.wholeSlot' : 'fridge.splitSlot' : option.label)}

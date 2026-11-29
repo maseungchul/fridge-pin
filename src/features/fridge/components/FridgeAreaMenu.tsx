@@ -3,7 +3,7 @@
  * 등록 도면의 하단 카테고리와 해당 카테고리의 하위 설정을 표시한다.
  * 하위 설정은 도면과 분리된 표시 공간에 펼치며, 초안과 선택 상태는 호출자가 관리한다.
  */
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -47,11 +47,19 @@ interface FridgeAreaMenuProps {
   onSplit?: () => void;
 }
 
-const openingIcons = { LEFT_DOOR: 'dock-left', RIGHT_DOOR: 'dock-right', DRAWER: 'window-open' } as const;
+const openingIcons = {
+  LEFT_DOOR: require('../../../../assets/fridge-opening-left.svg'),
+  RIGHT_DOOR: require('../../../../assets/fridge-opening-left.svg'),
+  DRAWER: require('../../../../assets/fridge-opening-drawer.svg'),
+};
+const modeIcons = {
+  CHILLED: require('../../../../assets/fridge-mode-chilled.svg'),
+  FROZEN: require('../../../../assets/fridge-mode-frozen.svg'),
+};
 const categoryOptions = [
-  { id: 'mode', label: 'fridge.storageMode', icon: 'thermometer-low' },
-  { id: 'opening', label: 'fridge.opening', icon: 'door-open' },
-  { id: 'slots', label: 'fridge.slots', icon: 'view-agenda-outline' },
+  { id: 'mode', label: 'fridge.storageMode', icon: require('../../../../assets/fridge-tool-mode.svg') },
+  { id: 'opening', label: 'fridge.opening', icon: require('../../../../assets/fridge-tool-opening.svg') },
+  { id: 'slots', label: 'fridge.slots', icon: require('../../../../assets/fridge-tool-slots.svg') },
 ] as const;
 
 /** 선택한 카테고리의 하위 설정을 툴바 위에 표시하고, 같은 버튼을 다시 누르면 접는다. */
@@ -88,8 +96,8 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
                     <FeedbackPressable key={mode.value} accessibilityRole="radio" accessibilityLabel={`${location} ${t(mode.label)}`}
                       disabled={disabled} accessibilityState={{ checked: storageMode === mode.value, disabled }}
                       hitSlop={2} feedback="chip" onPress={() => onStorageModeChange(mode.value)} style={[styles.choice, storageMode === mode.value && styles.selected]}>
-                      <MaterialDesignIcons name={mode.value === 'CHILLED' ? 'weather-windy' : 'snowflake'} size={16}
-                        color={storageMode === mode.value ? colors.chilled : colors.textMuted} accessible={false} />
+                      <Image source={modeIcons[mode.value]} style={{ width: 19, height: 19 }} contentFit="contain"
+                        tintColor={storageMode === mode.value ? colors.chilled : colors.textMuted} accessible={false} />
                       <Text numberOfLines={1} style={[styles.choiceLabel, storageMode === mode.value && styles.selectedChoiceLabel]}>{t(mode.label)}</Text>
                     </FeedbackPressable>
                   ))}</View>
@@ -103,7 +111,8 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
                     accessibilityLabel={`${door.label} ${t(option.label)}`}
                     accessibilityState={{ checked: door.opening === option.value, disabled }}
                     hitSlop={2} feedback="chip" onPress={() => onOpeningChange(door.id, option.value)} style={[styles.choice, door.opening === option.value && styles.selected]}>
-                    <MaterialDesignIcons name={openingIcons[option.value]} size={16} color={door.opening === option.value ? colors.chilled : colors.textMuted} accessible={false} />
+                    <Image source={openingIcons[option.value]} style={{ width: 16, height: 16, transform: [{ scaleX: option.value === 'RIGHT_DOOR' ? -1 : 1 }] }}
+                      contentFit="contain" tintColor={door.opening === option.value ? colors.chilled : colors.textMuted} accessible={false} />
                     <Text numberOfLines={1} style={[styles.choiceLabel, door.opening === option.value && styles.selectedChoiceLabel]}>{t(option.label)}</Text>
                   </FeedbackPressable>
                 ))}</View>
@@ -136,7 +145,7 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
               {({ pressed }) => {
                 const color = pressed ? colors.iconPressed : expanded ? colors.chilled : colors.text;
                 return <>
-                  <MaterialDesignIcons name={category.icon} size={24} color={color} accessible={false} />
+                  <Image source={category.icon} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
                     onTextLayout={({ nativeEvent }) => {
                       const width = nativeEvent.lines[0]?.width ?? 0;
@@ -155,7 +164,8 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
             {({ pressed }) => {
               const color = pressed ? colors.iconPressed : storageEnabled ? colors.chilled : colors.textMuted;
               return <>
-                <MaterialDesignIcons name={storageEnabled ? 'tray-full' : 'tray-remove'} size={24} color={color} accessible={false} />
+                <Image source={storageEnabled ? require('../../../../assets/fridge-tool-pocket.svg') : require('../../../../assets/fridge-tool-no-pocket.svg')}
+                  style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color }]}>
                   {t(storageEnabled ? 'fridge.doorStorage' : 'fridge.noDoorStorage')}
                 </Text>
@@ -171,7 +181,8 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
             {({ pressed }) => {
               const color = pressed ? colors.iconPressed : colors.text;
               return <>
-                <MaterialDesignIcons name={onSplit ? 'arrow-expand-horizontal' : 'arrow-collapse-horizontal'} size={24} color={color} accessible={false} />
+                <Image source={onSplit ? require('../../../../assets/fridge-tool-split.svg') : require('../../../../assets/fridge-tool-merge.svg')}
+                  style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color }]}>{onSplit ? t('fridge.split') : t('fridge.merge')}</Text>
               </>;
             }}
