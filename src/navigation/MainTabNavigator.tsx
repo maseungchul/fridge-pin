@@ -69,9 +69,8 @@ function MainTabButton({ children, disabled, onTouchStart, onPressIn, onPressOut
   );
 }
 
-export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearchResult, openSearch, navigateHomeRef }: {
+export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearchResult, openSearch }: {
   openSearch: () => void;
-  navigateHomeRef: React.RefObject<(() => void) | null>;
   takeIngredientFormResult: () => Ingredient | null;
   takeIngredientSearchResult: () => string | null;
 }) {
@@ -191,13 +190,12 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
         {props => <ShoppingScreen {...props} onSelectionModeChange={handleShoppingSelectionChange} />}
       </Tab.Screen>
       {/* 검색은 별도 화면으로 열어 현재 탭의 선택 상태를 유지한다. */}
-      <Tab.Screen name="Search" component={EmptySearchTab} listeners={({ navigation }) => ({
+      <Tab.Screen name="Search" component={EmptySearchTab} listeners={{
         tabPress: event => {
           event.preventDefault();
-          navigateHomeRef.current = () => navigation.navigate('Home');
           openSearch();
         },
-      })} />
+      }} />
       <Tab.Screen name="More">
         {() => <MoreStackNavigator onTabInteractionBlockedChange={setIsTabInteractionBlocked}
           onRefrigeratorDeleted={navigate => {

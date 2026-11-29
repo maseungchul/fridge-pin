@@ -201,9 +201,9 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
   function closeSearch(ingredientId?: string) {
     if (leaving.current) return;
     leaving.current = true;
-    if (ingredientId !== undefined) onSelectIngredient(ingredientId);
     Keyboard.dismiss();
-    navigation.goBack();
+    if (ingredientId === undefined) navigation.goBack();
+    else onSelectIngredient(ingredientId);
   }
 
   return (

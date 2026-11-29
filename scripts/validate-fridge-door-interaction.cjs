@@ -153,7 +153,7 @@ async function selectSearchResult(t, fixture, query, expectedResult) {
   const list = find(search.render(), byType('FlatList')).props;
   assert.deepEqual(list.data.map(result => result.ingredient.id), [expectedResult.id]);
   list.renderItem({ item: list.data[0] }).props.onPress();
-  assert.deepEqual(events, [expectedResult.id, 'back']);
+  assert.deepEqual(events, [expectedResult.id]);
   return events[0];
 }
 

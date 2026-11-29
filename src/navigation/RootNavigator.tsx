@@ -4,8 +4,9 @@
  * 기본 하단 탭을 시작 화면으로 표시하고 검색·입력·위치 선택을 별도 화면으로 연다.
  */
 import { useCallback, useRef } from 'react';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { MainTabNavigator } from '@/navigation/MainTabNavigator';
+import { MainTabNavigator, type MainTabParamList } from '@/navigation/MainTabNavigator';
 import { RefrigeratorRegistrationScreen } from '@/screens/RefrigeratorRegistrationScreen';
 import { IngredientFormScreen } from '@/screens/IngredientFormScreen';
 import { IngredientPositionScreen } from '@/screens/IngredientPositionScreen';
@@ -17,7 +18,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 
 // 냉장고 ID가 있으면 저장된 구성을 편집하고, 매개변수가 없으면 신규 등록한다.
 export type RootStackParamList = {
-  MainTabs: undefined;
+  MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   RefrigeratorRegistration: { refrigeratorId: string } | undefined;
   IngredientForm: {
     position: Pick<Ingredient, 'slotId' | 'drawerNumber'>;
@@ -47,7 +48,6 @@ export function RootNavigator() {
     return result;
   }, []);
   const ingredientSearchResult = useRef<string | null>(null);
-  const navigateHome = useRef<(() => void) | null>(null);
   const takeIngredientSearchResult = useCallback(() => {
     const id = ingredientSearchResult.current;
     ingredientSearchResult.current = null;
@@ -64,7 +64,7 @@ export function RootNavigator() {
     >
       <Stack.Screen name="MainTabs">
         {props => <MainTabNavigator {...props} takeIngredientFormResult={takeIngredientFormResult}
-          takeIngredientSearchResult={takeIngredientSearchResult} navigateHomeRef={navigateHome}
+          takeIngredientSearchResult={takeIngredientSearchResult}
           openSearch={() => props.navigation.navigate('IngredientSearch')} />}
       </Stack.Screen>
       <Stack.Screen
@@ -79,7 +79,11 @@ export function RootNavigator() {
         {props => <IngredientFormScreen {...props} onSaved={updateIngredientFormResult} />}
       </Stack.Screen>
       <Stack.Screen name="IngredientSearch" options={{ animation: 'none' }}>
-        {props => <IngredientSearchScreen {...props} onSelectIngredient={id => { ingredientSearchResult.current = id; navigateHome.current?.(); }} />}
+        {props => <IngredientSearchScreen {...props} onSelectIngredient={id => {
+          ingredientSearchResult.current = id;
+          // 검색 화면을 닫으면서 기존 하단 탭에서 냉장고 탭을 선택한다.
+          props.navigation.popTo('MainTabs', { screen: 'Home' });
+        }} />}
       </Stack.Screen>
       <Stack.Screen name="IngredientRestore" component={IngredientPositionScreen} />
       <Stack.Screen name="IngredientAssign" component={IngredientPositionScreen} />
