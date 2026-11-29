@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 삭제 표시 주변을 비워 배경색과 관계없이 구분한다. -->
+    <path d="M19.5 12V5.6a2.8 2.8 0 0 0-2.8-2.8H7.3a2.8 2.8 0 0 0-2.8 2.8v12.8a2.8 2.8 0 0 0 2.8 2.8h6.2M4.5 9.1h15M7.65 12.25v2.75M16.2 16.2l5 5m0-5-5 5" />
+  </g>
+</svg>

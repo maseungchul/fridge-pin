@@ -10,7 +10,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Alert, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -37,9 +36,9 @@ const menuSections = [
   {
     title: 'settings.title',
     items: [
-      { screen: 'Settings', label: 'settings.language', icon: 'translate', section: 'language' },
-      { screen: 'Settings', label: 'settings.theme', icon: 'theme-light-dark', section: 'theme' },
-      { screen: 'Settings', label: 'settings.expirationReminder', icon: 'bell-outline', section: 'expirationReminder' },
+      { screen: 'Settings', label: 'settings.language', icon: require('../../assets/more-language.svg'), section: 'language' },
+      { screen: 'Settings', label: 'settings.theme', icon: require('../../assets/more-theme.svg'), section: 'theme' },
+      { screen: 'Settings', label: 'settings.expirationReminder', icon: require('../../assets/more-reminder.svg'), section: 'expirationReminder' },
     ],
   },
 ] as const;
@@ -107,7 +106,7 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
               {section.items.filter(item => supportsExpirationReminders || item.label !== 'settings.expirationReminder').map(item => (
                 <FeedbackPressable key={item.label} accessibilityRole="button" accessibilityLabel={t(item.label)}
                   interactionBlocked={isDeleting} onPress={() => navigation.navigate('Settings', { section: item.section })} style={styles.item}>
-                  <MaterialDesignIcons name={item.icon} size={24} color={colors.textMuted} accessible={false} />
+                  <Image source={item.icon} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                   <Text style={styles.itemLabel}>{t(item.label)}</Text>
                 </FeedbackPressable>
               ))}
@@ -134,7 +133,8 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
               <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('fridge.delete')}
                 disabled={!refrigerator} interactionBlocked={isDeleting} accessibilityState={{ disabled: !refrigerator || isDeleting }} feedback="danger"
                 onPress={requestDelete} style={styles.item}>
-                <MaterialDesignIcons name="fridge-off-outline" size={24} color={colors.error} accessible={false} />
+                <Image source={require('../../assets/more-fridge-delete.svg')} style={{ width: 24, height: 24 }}
+                  contentFit="contain" tintColor={colors.error} accessible={false} />
                 <Text style={[styles.itemLabel, { color: colors.error }]}>{t('fridge.delete')}</Text>
               </FeedbackPressable>
             </View>
