@@ -10,7 +10,6 @@ import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pre
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
@@ -238,7 +237,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                   <View style={styles.tagRow}>
                     {tags?.filter(tag => tagIds.includes(tag.id)).map(tag => (
                       <View key={tag.id} style={styles.tagChip}>
-                        <MaterialDesignIcons name="pound" size={16} color={colors.text} accessible={false} />
+                        <Image source={require('../../assets/tag-hash.svg')} style={{ width: 16, height: 16 }} contentFit="contain" tintColor={colors.text} accessible={false} />
                         <Text numberOfLines={1} ellipsizeMode="tail" style={styles.tagText}>{tag.name}</Text>
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.remove', { name: tag.name })}
                           disabled={isSaving} style={styles.removeTagButton} onPress={() => { Keyboard.dismiss(); removeTag(tag.id); }}>

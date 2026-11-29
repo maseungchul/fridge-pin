@@ -10,7 +10,6 @@ import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetFlatList as FlatList } from '@gorhom/bottom-sheet';
 import { BottomSheet, type BottomSheetRef } from '@/features/ingredient/components/BottomSheet';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
@@ -215,7 +214,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
                       ? current.filter(id => id !== item.id) : [...current, item.id]);
                   }} style={[styles.item, checked && styles.checkedItem]}>
                   {checked ? (
-                    <MaterialDesignIcons name="checkbox-marked-circle" size={24} color={colors.chilled} accessible={false} />
+                    <Image source={require('../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View>}
                   {content}
                 </FeedbackPressable>

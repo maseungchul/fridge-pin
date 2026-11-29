@@ -5,7 +5,6 @@
  * 홈과 최초 등록 미리보기에서 공유하며 선택 상태와 데이터 변경은 호출자가 관리한다.
  */
 import type { ReactNode } from 'react';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -227,8 +226,8 @@ export function FridgeMap({
                           ) : null;
                           const marker = position.id === markedPositionId ? (
                             <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.locationMarker}>
-                              <MaterialDesignIcons name="map-marker-radius-outline" size={36} color={theme.colors.chilled} accessible={false}
-                                style={styles.locationMarkerIcon} />
+                              <Image source={require('../../../../assets/icon-location-marker.svg')} style={{ width: 36, height: 36 }}
+                                contentFit="contain" tintColor={theme.colors.chilled} accessible={false} />
                             </View>
                           ) : null;
                           return (
@@ -278,7 +277,6 @@ export function FridgeMap({
 
 const getStyles = createThemedStyles(({ colors, fridgeSurfaces }) => StyleSheet.create({
   locationMarker: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  locationMarkerIcon: { lineHeight: 36, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
   ingredientBadges: { top: INGREDIENT_BADGE_INSET, left: INGREDIENT_BADGE_INSET, right: INGREDIENT_BADGE_INSET, bottom: INGREDIENT_BADGE_INSET },
   modeArt: {
     position: 'absolute',

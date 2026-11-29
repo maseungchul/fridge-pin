@@ -3,7 +3,7 @@
  * SelectionCheck는 선택 버튼 문구 뒤에 표시하는 공통 체크 아이콘이다.
  * 미선택 상태에도 같은 너비를 확보하며, 선택 상태의 접근성 정보는 호출자가 관리한다.
  */
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -16,7 +16,7 @@ interface SelectionCheckProps {
 export const SelectionCheck = memo(function SelectionCheck({ selected }: SelectionCheckProps) {
   const { colors } = useAppTheme();
   return (
-    <MaterialDesignIcons name="check" size={16} color={colors.text} accessible={false}
+    <Image source={require('../../assets/icon-check.svg')} contentFit="contain" tintColor={colors.text} accessible={false}
       style={[styles.icon, !selected && styles.hidden]} />
   );
 });
@@ -25,8 +25,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 16,
     flexShrink: 0,
-    lineHeight: 20,
-    includeFontPadding: false,
+    height: 16,
   },
   hidden: {
     opacity: 0,

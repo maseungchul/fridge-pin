@@ -67,7 +67,11 @@ export function Toast({ message, icon, duration = FADE_IN_DURATION + HOLD_DURATI
   return (
     <Animated.View pointerEvents={closeLabel ? "box-none" : "none"} accessibilityElementsHidden={accessibilityHidden}
       importantForAccessibility={accessibilityHidden ? 'no-hide-descendants' : 'auto'} style={[styles.toast, variant === 'success' && styles.successToast, { opacity, transform: [{ translateY }] }]}>
-      <MaterialDesignIcons name={icon} size={icon === 'check-circle-outline' ? 16 : 20} color={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />
+      {icon === 'check-circle-outline' || icon === 'arrow-left-right' ? (
+        <Image source={icon === 'check-circle-outline' ? require('../../assets/selection-checked.svg') : require('../../assets/icon-scroll-horizontal.svg')}
+          style={{ width: icon === 'check-circle-outline' ? 16 : 20, height: icon === 'check-circle-outline' ? 16 : 20 }}
+          contentFit="contain" tintColor={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />
+      ) : <MaterialDesignIcons name={icon} size={20} color={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />}
       <Text style={[styles.message, variant === 'success' && styles.successMessage]} accessibilityRole={accessibilityHidden ? undefined : 'alert'}
         accessibilityLiveRegion={accessibilityHidden ? 'none' : 'polite'}>{message}</Text>
       {closeLabel && <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={() => startDismiss.current()} hitSlop={8}>

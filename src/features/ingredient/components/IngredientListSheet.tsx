@@ -9,7 +9,6 @@ import { BottomSheetFlatList as FlatList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/features/ingredient/components/BottomSheet';
 import type { BottomSheetRef } from '@/features/ingredient/components/BottomSheet';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -337,7 +336,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.back')}
                             disabled={isBusy} interactionBlocked={isChanging} accessibilityState={{ disabled: isBusy || isChanging }}
                             onPress={returnToList} style={[styles.headerIconButton, styles.headerLeftButton]}>
-                            <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                            <Image source={require('../../../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
                           </FeedbackPressable>
                           {secondaryPage === 'purchased' ? (
                             <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
@@ -445,7 +444,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                           <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('queue.check', { count: queuedIngredients.length })}
                             disabled={isBusy} interactionBlocked={isChanging} accessibilityState={{ disabled: isBusy || isChanging }}
                             onPress={() => openSecondaryPanel('queue')} style={styles.toolbarChip}>
-                            <MaterialDesignIcons name="swap-horizontal" size={20} color={colors.chilled} accessible={false} />
+                            <Image source={require('../../../../assets/home-toolbar-queue.svg')} style={{ width: 20, height: 20 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                             <Text style={styles.toolbarChipLabel}>{t('queue.title', { count: queuedIngredients.length })}</Text>
                           </FeedbackPressable>
                           <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('queue.moveHere')}
@@ -453,7 +452,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             accessibilityState={{ disabled: !canMove || isBusy || isChanging, busy: isMoving }}
                             onPress={moveQueuedIngredients} style={styles.moveButton} feedback="chilled">
                             {isMoving ? <ActivityIndicator color={colors.buttonText} accessibilityLabel={t('queue.moving')} />
-                              : <MaterialDesignIcons name="arrow-down-left" size={20} color={colors.buttonText} accessible={false} />}
+                              : <Image source={require('../../../../assets/icon-move-here.svg')} style={{ width: 20, height: 20 }} contentFit="contain" tintColor={colors.buttonText} accessible={false} />}
                             <Text style={styles.moveLabel}>{t('queue.moveHereLabel')}</Text>
                           </FeedbackPressable>
                         </View>
@@ -497,7 +496,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                                   onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
                                   style={[styles.item, isSelecting && styles.selectableItem, isSelecting && selectedIds.includes(item.id) && styles.selectedItem]}>
                                   {isSelecting ? selectedIds.includes(item.id) ? (
-                                    <MaterialDesignIcons name="checkbox-marked-circle" size={24} color={colors.chilled} accessible={false} />
+                                    <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                                   ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
                                   <View style={styles.itemDetails}>
                                     <View style={styles.itemHeader}>

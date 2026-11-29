@@ -12,6 +12,16 @@ import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
+// 선택 도구에서 사용하는 의미별 아이콘을 화면과 공유한다.
+const toolbarIcons = {
+  'checkbox-marked-circle-plus-outline': require('../../assets/ingredient-register.svg'),
+  'trash-can-outline': require('../../assets/trash.svg'),
+  'swap-horizontal': require('../../assets/home-toolbar-queue.svg'),
+  'sticker-check-outline': require('../../assets/home-toolbar-consumed.svg'),
+  'map-marker-outline': require('../../assets/icon-location.svg'),
+  restore: require('../../assets/icon-restore.svg'),
+} as const;
+
 export function SelectionToolbar({ children, background = 'surface', compact = false }: {
   children: ReactNode;
   background?: 'background' | 'surface';
@@ -55,8 +65,8 @@ export function SelectionToolbarButton({ icon, label, accessibilityLabel = label
       {({ pressed }) => {
         const foreground = pressed ? pressedColor : color;
         return <>
-          {icon === 'checkbox-marked-circle-plus-outline' || icon === 'trash-can-outline' ? (
-            <Image source={icon === 'trash-can-outline' ? require('../../assets/trash.svg') : require('../../assets/ingredient-register.svg')} style={{ width: 24, height: 24 }}
+          {icon in toolbarIcons ? (
+            <Image source={toolbarIcons[icon as keyof typeof toolbarIcons]} style={{ width: 24, height: 24 }}
               contentFit="contain" tintColor={foreground} accessible={false} pointerEvents="none" />
           ) : <MaterialDesignIcons name={icon} size={24} color={foreground} accessible={false} pointerEvents="none" />}
           <Text style={[styles.label, { color: foreground }]}>{label}</Text>

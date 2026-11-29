@@ -64,7 +64,7 @@ export function PrimaryButton({
         <ActivityIndicator color={variant === 'secondary' ? colors.text : colors.buttonText} />
       ) : (
         <>
-          {icon === 'plus' && (iconColor === undefined || typeof iconColor === 'string') ? <Image source={require('../../assets/ingredient-add.svg')}
+          {(icon === 'plus' || icon === 'restore') && (iconColor === undefined || typeof iconColor === 'string') ? <Image source={icon === 'plus' ? require('../../assets/ingredient-add.svg') : require('../../assets/icon-restore.svg')}
             style={{ width: 20, height: 20 }} contentFit="contain"
             tintColor={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)} accessible={false} />
             : icon ? <MaterialDesignIcons name={icon} size={20} color={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)}

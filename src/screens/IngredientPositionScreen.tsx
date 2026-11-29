@@ -9,7 +9,6 @@ import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActivityIndicator, Alert, Animated, BackHandler, StyleSheet, Text, View, useAnimatedValue } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -163,7 +162,7 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(purchasedItems
           ? 'shopping.backToPurchased' : unassignedIds ? 'ingredient.back' : 'consumed.back')}
           disabled={isSaving} accessibilityState={{ disabled: isSaving }} onPress={goBack} style={styles.backButton}>
-          <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+          <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>
         <Text accessibilityRole="header" style={[styles.title, usesHeaderAction && styles.centeredTitle]}>
           {t(usesHeaderAction ? 'shopping.selectPosition' : 'consumed.selectPosition')}

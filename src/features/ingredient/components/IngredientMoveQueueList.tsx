@@ -8,7 +8,6 @@ import { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { EmptyListState } from '@/components/EmptyListState';
@@ -50,7 +49,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
         {onBack ? (
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.back')}
             disabled={disabled} onPress={onBack} style={styles.headerButton}>
-            <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            <Image source={require('../../../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         ) : null}
         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(selectedIds ? 'ingredient.selectAll' : 'ingredient.select')}
@@ -156,7 +155,7 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
                 ? current.filter(id => id !== item.id) : [...current, item.id]))}
               style={[styles.item, checked && styles.selectedItem]}>
               <View style={styles.selectionCircleContainer}>
-                {checked ? <MaterialDesignIcons name="checkbox-marked-circle" size={24} color={colors.chilled} accessible={false} />
+                {checked ? <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   : <View style={styles.selectionCircle} />}
               </View>
               {details}
