@@ -8,7 +8,7 @@ import type { ComponentRef } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getIngredients, getUnassignedIngredients } from '@/db/ingredientRepository';
@@ -212,24 +212,25 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
         <View style={styles.header}>
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('search.back')}
             onPress={() => closeSearch()} style={styles.backButton}>
-            <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+              contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
           <View style={styles.searchBar}>
-            <MaterialDesignIcons name="magnify" size={22} color={colors.textMuted} accessible={false} />
+            <Image source={require('../../assets/search.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
             <View style={styles.searchFields}>
               {completedTagTerms.map((term, index) => (
                 <View key={index} style={styles.searchTag}>
-                  <MaterialDesignIcons name="pound" size={18} color={colors.chilled} accessible={false} />
+                  <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   <Text style={styles.searchTagText} numberOfLines={1}>{term}</Text>
                 </View>
               ))}
               <View style={styles.activeSearchField}>
-                {isTagSearch ? <MaterialDesignIcons name="pound" size={18} color={colors.chilled} accessible={false} /> : null}
+                {isTagSearch ? <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }} contentFit="contain" tintColor={colors.chilled} accessible={false} /> : null}
                 <View style={[styles.inputContainer, isTagSearch && styles.tagInput]}>
                   {isTagSearch && !queryText ? <Text pointerEvents="none" accessible={false} style={styles.tagPlaceholder}>{searchLabel}</Text> : null}
                   <TextInput ref={input} value={query} onChangeText={changeQuery} style={[styles.input, isTagSearch && styles.tagInputText]}
                     autoFocus={Platform.OS !== 'ios'} accessibilityLabel={searchLabel}
-                    placeholder={searchLabel} placeholderTextColor={colors.textMuted}
+                    placeholder={searchLabel} placeholderTextColor={mode === 'dark' ? '#89928E' : '#999999'}
                     keyboardAppearance={mode} autoCorrect={false} returnKeyType="done" />
                 </View>
               </View>
@@ -238,7 +239,7 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
               accessibilityLabel={t(isTagSearch && !queryText && !completedTagTerms.length ? 'search.exitTagMode' : 'search.clear')}
               onPress={() => { changeQuery(isTagSearch && queryText ? TAG_SEARCH_MARKER : ''); input.current?.focus(); }}
               style={styles.clearButton}>
-              <MaterialDesignIcons name="close-circle-outline" size={22} color={colors.textMuted} accessible={false} />
+              <Image source={require('../../assets/clear-circle.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
             </FeedbackPressable> : null}
           </View>
         </View>
@@ -267,12 +268,13 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
                         </View>
                         {tags.length > 0 ? <View style={styles.matchTags}>
                           {tags.map(tag => <View key={tag.id} style={styles.matchTag}>
-                            <MaterialDesignIcons name="pound" style={styles.resultTagIcon} size={14} color={colors.textMuted} accessible={false} />
+                            <Image source={require('../../assets/tag-hash.svg')} style={[styles.resultTagIcon, { width: 14, height: 14 }]}
+                              contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                             {highlightName(tag.name, searchTerms, styles, true)}
                           </View>)}
                         </View> : null}
                       </View>
-                      <MaterialDesignIcons name="map-marker-right-outline" size={22} color={colors.textMuted} accessible={false} />
+                      <Image source={require('../../assets/location-open.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                     </View>
                   </FeedbackPressable>
                 );
@@ -327,7 +329,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     paddingRight: spacing.sm, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' },
   tagInput: { marginLeft: TAG_ICON_GAP - spacing.sm },
   tagInputText: { color: colors.chilled },
-  tagPlaceholder: { position: 'absolute', left: 0, color: mode === 'dark' ? '#83A590' : colors.chilledPressed,
+  tagPlaceholder: { position: 'absolute', left: 0, color: mode === 'dark' ? '#83A590' : '#849C8C',
     fontSize: 16, lineHeight: SEARCH_TEXT_LINE_HEIGHT },
   clearButton: { width: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
 }));
