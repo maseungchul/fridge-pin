@@ -177,7 +177,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                 <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                     disabled={isSaving} accessibilityState={{ disabled: isSaving }}
                     onPress={returnToList} style={[styles.headerIconButton, styles.headerLeftButton]}>
-                  <MaterialDesignIcons name="close" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                  <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
                   </FeedbackPressable>
                   <View style={styles.heading}>
                     <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
@@ -242,7 +242,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                         <Text numberOfLines={1} ellipsizeMode="tail" style={styles.tagText}>{tag.name}</Text>
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.remove', { name: tag.name })}
                           disabled={isSaving} style={styles.removeTagButton} onPress={() => { Keyboard.dismiss(); removeTag(tag.id); }}>
-                          <MaterialDesignIcons name="close" size={16} color={colors.text} accessible={false} />
+                          <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 16, height: 16 }} contentFit="contain" tintColor={colors.text} accessible={false} />
                         </FeedbackPressable>
                       </View>
                     ))}

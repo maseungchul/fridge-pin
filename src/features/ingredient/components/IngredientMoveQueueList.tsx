@@ -3,6 +3,7 @@
  * 이동 대기와 위치 지정 필요 목록의 재료를 출발 위치별로 묶어 표시한다.
  * 목록 종류에 따라 선택한 재료를 대기 목록에서 빼거나, 삭제·새 위치 지정으로 연결한다.
  */
+import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
@@ -56,8 +57,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
           accessibilityState={{ disabled: disabled || ingredients.length === 0, ...(selectedIds ? { selected: allSelected } : {}) }}
           disabled={disabled || ingredients.length === 0} style={styles.headerButton}
           onPress={() => setSelectedIds(selectedIds && !allSelected ? ingredients.map(item => item.id) : [])}>
-          <MaterialDesignIcons name={selectedIds ? 'check-all' : 'check'} size={COMPACT_HEADER_ICON_SIZE}
-            color={allSelected ? colors.chilled : colors.text} accessible={false} />
+          <Image source={selectedIds ? require('../../../../assets/ingredient-select-all.svg') : require('../../../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
       </View>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
@@ -66,7 +66,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
         {selectedIds ? (
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={disabled} onPress={() => setSelectedIds(null)} style={styles.headerButton}>
-            <MaterialDesignIcons name="close" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            <Image source={require('../../../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         ) : null}
       </View>

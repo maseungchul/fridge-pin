@@ -7,6 +7,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -54,7 +55,10 @@ export function SelectionToolbarButton({ icon, label, accessibilityLabel = label
       {({ pressed }) => {
         const foreground = pressed ? pressedColor : color;
         return <>
-          <MaterialDesignIcons name={icon} size={24} color={foreground} accessible={false} pointerEvents="none" />
+          {icon === 'checkbox-marked-circle-plus-outline' ? (
+            <Image source={require('../../assets/ingredient-register.svg')} style={{ width: 24, height: 24 }}
+              contentFit="contain" tintColor={foreground} accessible={false} pointerEvents="none" />
+          ) : <MaterialDesignIcons name={icon} size={24} color={foreground} accessible={false} pointerEvents="none" />}
           <Text style={[styles.label, { color: foreground }]}>{label}</Text>
         </>;
       }}

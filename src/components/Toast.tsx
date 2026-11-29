@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import type { ComponentProps } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useAnimatedValue } from 'react-native';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
@@ -70,8 +71,8 @@ export function Toast({ message, icon, duration = FADE_IN_DURATION + HOLD_DURATI
       <Text style={[styles.message, variant === 'success' && styles.successMessage]} accessibilityRole={accessibilityHidden ? undefined : 'alert'}
         accessibilityLiveRegion={accessibilityHidden ? 'none' : 'polite'}>{message}</Text>
       {closeLabel && <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={() => startDismiss.current()} hitSlop={8}>
-        {({ pressed }) => <MaterialDesignIcons name="close" size={16}
-          color={pressed ? colors.buttonText : colors.noticeForeground} accessible={false} pointerEvents="none" />}
+        {({ pressed }) => <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 16, height: 16 }}
+          contentFit="contain" tintColor={pressed ? colors.buttonText : colors.noticeForeground} accessible={false} pointerEvents="none" />}
       </Pressable>}
     </Animated.View>
   );

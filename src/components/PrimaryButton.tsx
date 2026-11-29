@@ -6,6 +6,7 @@
  */
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
 import type { PressableProps, StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { createThemedStyles } from '@/theme/tokens';
@@ -63,8 +64,11 @@ export function PrimaryButton({
         <ActivityIndicator color={variant === 'secondary' ? colors.text : colors.buttonText} />
       ) : (
         <>
-          {icon ? <MaterialDesignIcons name={icon} size={20} color={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)}
-            accessible={false} style={styles.icon} /> : null}
+          {icon === 'plus' && (iconColor === undefined || typeof iconColor === 'string') ? <Image source={require('../../assets/ingredient-add.svg')}
+            style={{ width: 20, height: 20 }} contentFit="contain"
+            tintColor={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)} accessible={false} />
+            : icon ? <MaterialDesignIcons name={icon} size={20} color={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)}
+              accessible={false} style={styles.icon} /> : null}
           <Text style={[styles.text, variant === 'secondary' && styles.secondaryText, labelStyle]}>{label}</Text>
         </>
       )}

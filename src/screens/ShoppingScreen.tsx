@@ -2,6 +2,7 @@
  * @file
  * 장보기 목록과 장본리스트를 관리하고 선택한 구매 완료 품목을 보관 위치 선택 화면에 전달한다.
  */
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -9,7 +10,6 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { EmptyListState } from '@/components/EmptyListState';
@@ -162,14 +162,14 @@ export function ShoppingScreen({ navigation, onSelectionModeChange }: ShoppingSc
           accessibilityState={isSelecting ? { selected: allSelected } : undefined}
           onPress={() => { if (!isSelecting) setIsSelecting(true); else setSelectedIds(allSelected ? [] : items.map(item => item.id)); }}
           style={[styles.headerButton, styles.leftButton]}>
-          <MaterialDesignIcons name={isSelecting ? 'check-all' : 'check'} size={HEADER_ICON_SIZE}
-            color={allSelected ? colors.chilled : colors.text} accessible={false} />
+          <Image source={isSelecting ? require('../../assets/ingredient-select-all.svg') : require('../../assets/ingredient-select.svg')} style={{ width: HEADER_ICON_SIZE, height: HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('tabs.shopping')}</Text>
         {isPlannedTab || isSelecting ? <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.cancelSelection' : 'shopping.add')}
           accessibilityState={{ disabled: isLoading || hasLoadError || isProcessing }} disabled={isLoading || hasLoadError || isProcessing}
           onPress={() => { if (isSelecting) { setIsSelecting(false); setSelectedIds([]); } else navigation.navigate('ShoppingForm'); }} style={[styles.headerButton, styles.rightButton]}>
-          <MaterialDesignIcons name={isSelecting ? 'close' : 'plus'} size={HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+          <Image source={isSelecting ? require('../../assets/ingredient-close.svg') : require('../../assets/ingredient-add.svg')}
+            style={{ width: HEADER_ICON_SIZE, height: HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable> : <View style={[styles.headerButton, styles.rightButton]} />}
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}

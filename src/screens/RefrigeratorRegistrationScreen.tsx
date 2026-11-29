@@ -9,6 +9,7 @@
  * 보관 위치가 사라지는 재료는 저장 전에 안내하고, 확인 후 도면과 함께 저장한다.
  * 내부 설정의 홈 아이콘은 상단 뒤로가기 오른쪽에 배치하고 저장하지 않은 초안을 종료한다.
  */
+import { Image } from 'expo-image';
 import { usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -354,8 +355,10 @@ export function RefrigeratorRegistrationScreen({
             accessibilityState={{ disabled: isSaving || isStepChanging || isFocusMoving }} style={styles.headerIconButton}
             disabled={isSaving || isStepChanging || isFocusMoving}
             onPress={step === 'basic' ? cancelRegistration : () => changeStep('basic')}>
-            <MaterialDesignIcons name={step === 'basic' && isEditing ? 'close' : 'arrow-left'}
-              size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            {step === 'basic' && isEditing ? (
+              <Image source={require('../../assets/ingredient-close.svg')}
+                style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
+            ) : <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
           </FeedbackPressable>
           {step === 'configuration' ? (
             <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('fridge.goHome')}
@@ -381,8 +384,7 @@ export function RefrigeratorRegistrationScreen({
               accessibilityState={{ disabled: isSaving || isStepChanging || isFocusMoving || isEditing && !hasChanges, busy: isSaving }}
               disabled={isSaving || isEditing && !hasChanges} interactionBlocked={isStepChanging || isFocusMoving} onPress={saveRegistration} style={styles.headerIconButton}>
               {isSaving ? <ActivityIndicator color={colors.text} accessibilityLabel={t('fridge.saving')} />
-                : <MaterialDesignIcons name={isEditing ? 'checkbox-marked-circle-outline' : 'checkbox-marked-circle-plus-outline'}
-                  size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
+                : <Image source={isEditing ? require('../../assets/ingredient-save.svg') : require('../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
             </FeedbackPressable>
           )}
         </View>

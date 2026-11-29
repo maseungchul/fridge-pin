@@ -2,12 +2,12 @@
  * @file
  * 장보기 품목의 이름·수량·메모를 추가하거나 편집하고 목록으로 돌아간다.
  */
+import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
 import { usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { FormTextInput } from '@/components/FormTextInput';
@@ -85,7 +85,7 @@ export function ShoppingFormScreen({ navigation, route }: NativeStackScreenProps
               <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                 disabled={isSaving} accessibilityState={{ disabled: isSaving }} onPress={returnToList}
                 style={[styles.headerButton, styles.leftButton]}>
-                <MaterialDesignIcons name="close" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
               </FeedbackPressable>
               <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                 style={styles.title}>{t(editingItem ? 'shopping.edit' : 'shopping.add')}</Text>
@@ -93,8 +93,7 @@ export function ShoppingFormScreen({ navigation, route }: NativeStackScreenProps
                 disabled={!canSave || isSaving} accessibilityState={{ disabled: !canSave || isSaving, busy: isSaving }}
                 onPress={saveItem} style={[styles.headerButton, styles.rightButton]}>
                 {isSaving ? <ActivityIndicator color={colors.text} /> : (
-                  <MaterialDesignIcons name={editingItem ? 'checkbox-marked-circle-outline' : 'checkbox-marked-circle-plus-outline'}
-                    size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                  <Image source={editingItem ? require('../../assets/ingredient-save.svg') : require('../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
                 )}
               </FeedbackPressable>
             </View>

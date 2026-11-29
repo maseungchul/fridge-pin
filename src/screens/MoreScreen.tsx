@@ -4,6 +4,7 @@
  * 카테고리와 메뉴를 그룹으로 묶고 메뉴는 아이콘·이름으로 표시한다.
  * 설정은 하위 화면에서 제공하고 냉장고 삭제는 확인창에서 바로 처리한다.
  */
+import { Image } from 'expo-image';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -120,7 +121,7 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
             <View style={styles.menu}>
               <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('tag.manageTitle')}
                 interactionBlocked={isDeleting} onPress={() => navigation.navigate('IngredientTags')} style={styles.item}>
-                <MaterialDesignIcons name="tag-outline" size={24} color={colors.textMuted} accessible={false} />
+                <Image source={require('../../assets/ingredient-tag.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                 <Text style={styles.itemLabel}>{t('tag.manageTitle')}</Text>
               </FeedbackPressable>
             </View>

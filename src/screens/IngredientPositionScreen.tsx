@@ -3,6 +3,7 @@
  * 구매 완료 품목 등록, 소비 완료 재료 복구, 위치 재지정에 사용할 칸을 공통 도면에서 선택한다.
  * 선택한 칸에 저장하기 전까지 원래 목록의 항목을 유지한다.
  */
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -174,7 +175,7 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
               disabled={!canConfirm || isSaving} accessibilityState={{ disabled: !canConfirm || isSaving, busy: isSaving }}
               onPress={confirmPosition} style={styles.registerButton}>
               {isSaving ? <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.registering')} /> :
-                <MaterialDesignIcons name="checkbox-marked-circle-plus-outline" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
+                <Image source={require('../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
             </FeedbackPressable>
           </Animated.View>
         ) : null}

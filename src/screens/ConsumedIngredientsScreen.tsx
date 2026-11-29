@@ -3,6 +3,7 @@
  * 소비 완료한 재료를 최근 순으로 표시하고 원래 위치 복구·영구 삭제를 처리한다.
  * 원래 위치를 사용할 수 없으면 공통 냉장고 도면의 위치 선택 화면으로 연결한다.
  */
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
@@ -171,8 +172,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
               if (!isSelecting) setIsSelecting(true);
               else setSelectedIds(allSelected ? [] : records.map(item => item.id));
             }} style={styles.headerButton}>
-            <MaterialDesignIcons name={isSelecting ? 'check-all' : 'check'} size={COMPACT_HEADER_ICON_SIZE}
-              color={allSelected ? colors.chilled : colors.text} accessible={false} />
+            <Image source={isSelecting ? require('../../assets/ingredient-select-all.svg') : require('../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
           </FeedbackPressable>
         </View>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('consumed.title')}</Text>
@@ -180,7 +180,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={isBusy} onPress={() => { if (!busy.current) finishSelection(); }}
             style={[styles.headerButton, styles.selectionHeaderRight]}>
-            <MaterialDesignIcons name="close" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         ) : <View style={[styles.headerButton, styles.selectionHeaderRight]} />}
       </View>

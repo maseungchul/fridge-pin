@@ -344,8 +344,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                               disabled={isBusy || !purchasedSelection} interactionBlocked={isChanging}
                               accessibilityState={{ disabled: isBusy || isChanging || !purchasedSelection, selected: purchasedSelection?.allSelected ?? false }}
                               onPress={purchasedSelection?.toggle} style={styles.headerIconButton}>
-                              <MaterialDesignIcons name="check-all" size={COMPACT_HEADER_ICON_SIZE}
-                                color={purchasedSelection?.allSelected ? colors.chilled : colors.text} accessible={false} />
+                              <Image source={require('../../../../assets/ingredient-select-all.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={purchasedSelection?.allSelected ? colors.chilled : colors.text} accessible={false} />
                             </FeedbackPressable>
                           ) : null}
                         </View>
@@ -381,7 +380,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             disabled={isBusy || !purchasedSelection?.register} interactionBlocked={isChanging}
                             onPress={() => { if (!importing.current) purchasedSelection?.register?.(); }} style={styles.headerIconButton}>
                             {isImporting ? <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.registering')} /> :
-                              <MaterialDesignIcons name="checkbox-marked-circle-plus-outline" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
+                              <Image source={require('../../../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
                           </FeedbackPressable>
                         </View>
                       ) : isSelecting ? (
