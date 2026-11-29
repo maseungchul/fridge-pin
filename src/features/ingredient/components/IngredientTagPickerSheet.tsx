@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import type { ComponentRef, RefObject } from 'react';
 import { ActivityIndicator, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetSectionList, BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -20,6 +20,7 @@ import { INGREDIENT_TAG_NAME_MAX_LENGTH, normalizeIngredientSearchText } from '@
 import { getErrorMessage } from '@/i18n/errors';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { COMPACT_HEADER_ICON_INSET, HEADER_CONTENT_HEIGHT } from '@/theme/headerStyles';
 import { TAG_ICON_GAP, createThemedStyles, spacing } from '@/theme/tokens';
 
 interface IngredientTagPickerSheetProps {
@@ -120,14 +121,16 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.done')}
             accessibilityState={{ disabled: isCreating || selectedIds.size === 0 }} disabled={isCreating || selectedIds.size === 0}
             style={styles.doneButton} onPress={() => close(true)}>
-            <MaterialDesignIcons name="tag-arrow-left-outline" size={24} color={colors.text} accessible={false} />
+            <Image source={require('../../../../assets/ingredient-save.svg')} style={{ width: 24, height: 24 }}
+              contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         </View>
       </View>
       }>
       {/* 입력창은 손잡이 밖에 두어 입력 중에도 다시 만들지 않는다. */}
       <View style={styles.search}>
-        <MaterialDesignIcons name="magnify" size={20} color={colors.textMuted} accessible={false} />
+        <Image source={require('../../../../assets/search.svg')} style={{ width: 20, height: 20 }}
+          contentFit="contain" tintColor={colors.textMuted} accessible={false} />
         {/* 검색 상태를 입력창에 다시 쓰지 않아 한글 조합은 네이티브 키보드가 유지한다. */}
         <BottomSheetTextInput ref={searchInput} accessibilityLabel={t('tag.search')} placeholder={t('tag.search')} placeholderTextColor={colors.textMuted}
           keyboardAppearance={mode} style={styles.input} maxLength={INGREDIENT_TAG_NAME_MAX_LENGTH}
@@ -141,7 +144,8 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
         ListHeaderComponent={queryKey && !exactTag ? (
           <FeedbackPressable accessibilityRole="button" disabled={isCreating} style={styles.row} onPress={() => void selectQuery()}>
             {isCreating ? <ActivityIndicator color={colors.text} />
-              : <MaterialDesignIcons name="tag-plus-outline" size={20} color={colors.text} accessible={false} />}
+              : <Image source={require('../../../../assets/tag-add.svg')} style={{ width: 20, height: 20 }}
+                contentFit="contain" tintColor={colors.text} accessible={false} />}
             <Text style={styles.action}>{t('tag.create', { name: query.trim() })}</Text>
           </FeedbackPressable>
         ) : undefined}
@@ -155,7 +159,8 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
             <FeedbackPressable accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: isCreating }}
               feedback="none" disabled={isCreating} style={[styles.row, styles.tagRow, selected && styles.selected]}
               onPress={() => toggleTag(item.id)}>
-              <MaterialDesignIcons name="pound" size={18} color={colors.textMuted} accessible={false} />
+              <Image source={require('../../../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }}
+                contentFit="contain" tintColor={colors.textMuted} accessible={false} />
               <Text style={styles.name}>{item.name}</Text>
               <SelectionCheck selected={selected} />
             </FeedbackPressable>
@@ -169,7 +174,8 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, gap: spacing.xs },
   title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   headerSide: { minWidth: 64, alignItems: 'flex-end' },
-  doneButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: 10 },
+  doneButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET,
+    alignItems: 'center', justifyContent: 'center', borderRadius: HEADER_CONTENT_HEIGHT / 2 },
   action: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   search: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginHorizontal: spacing.md, marginVertical: spacing.sm,
     paddingHorizontal: spacing.sm, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 12 },
