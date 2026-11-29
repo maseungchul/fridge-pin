@@ -3,7 +3,7 @@
  * 장보기 품목의 표시와 선택 상태를 장보기 목록과 구매 완료 품목 선택 화면에서 공유한다.
  */
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import type { ShoppingItem } from '@/db/shoppingRepository';
 import { useTranslation } from '@/i18n/LanguageProvider';
@@ -31,7 +31,8 @@ export function ShoppingItemRow({ item, selected, disabled = false, onPress }: S
       interactionBlocked={disabled || !onPress} feedback={isSelectable ? 'none' : 'default'}
       onPress={onPress} style={[styles.item, isSelectable && styles.selectableItem, selected && styles.selectedItem]}>
       {isSelectable ? selected ? (
-        <MaterialDesignIcons name="checkbox-marked-circle" size={24} color={colors.chilled} accessible={false} />
+        <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }}
+          contentFit="contain" tintColor={colors.chilled} accessible={false} />
       ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
       <View style={styles.itemDetails}>
         <Text style={styles.name}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>

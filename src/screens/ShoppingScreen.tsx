@@ -41,8 +41,8 @@ type ShoppingScreenProps = CompositeScreenProps<
 > & { onSelectionModeChange: (actions: ShoppingSelectionActions | null) => void };
 
 const shoppingTabs = [
-  { id: 'planned', label: 'shopping.plannedTab', icon: 'format-list-bulleted' },
-  { id: 'purchased', label: 'shopping.purchasedTab', icon: 'shopping-outline' },
+  { id: 'planned', label: 'shopping.plannedTab', icon: require('../../assets/shopping-list.svg') },
+  { id: 'purchased', label: 'shopping.purchasedTab', icon: require('../../assets/shopping-purchased.svg') },
 ] as const;
 
 type ShoppingTab = (typeof shoppingTabs)[number]['id'];

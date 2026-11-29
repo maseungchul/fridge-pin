@@ -55,8 +55,8 @@ export function SelectionToolbarButton({ icon, label, accessibilityLabel = label
       {({ pressed }) => {
         const foreground = pressed ? pressedColor : color;
         return <>
-          {icon === 'checkbox-marked-circle-plus-outline' ? (
-            <Image source={require('../../assets/ingredient-register.svg')} style={{ width: 24, height: 24 }}
+          {icon === 'checkbox-marked-circle-plus-outline' || icon === 'trash-can-outline' ? (
+            <Image source={icon === 'trash-can-outline' ? require('../../assets/trash.svg') : require('../../assets/ingredient-register.svg')} style={{ width: 24, height: 24 }}
               contentFit="contain" tintColor={foreground} accessible={false} pointerEvents="none" />
           ) : <MaterialDesignIcons name={icon} size={24} color={foreground} accessible={false} pointerEvents="none" />}
           <Text style={[styles.label, { color: foreground }]}>{label}</Text>

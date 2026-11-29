@@ -3,16 +3,15 @@
  * IconChipTabs는 아이콘과 문구를 함께 표시하는 탭 전환 UI다.
  * 활성 탭과 전환 동작은 사용하는 화면에서 관리한다.
  */
-import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { createThemedStyles, spacing } from '@/theme/tokens';
 
 interface IconChipTabsProps<TabId extends string> {
-  tabs: readonly { id: TabId; label: string; icon: ComponentProps<typeof MaterialDesignIcons>['name'] }[];
+  tabs: readonly { id: TabId; label: string; icon: number }[];
   activeTab: TabId;
   onChange: (tab: TabId) => void;
   interactionBlocked?: boolean;
@@ -31,8 +30,8 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
           <FeedbackPressable key={id} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected, disabled: interactionBlocked }} interactionBlocked={interactionBlocked}
             hitSlop={2} feedback="chip" onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip]}>
-            <MaterialDesignIcons name={icon} size={16} color={selected ? colors.chilled : colors.textMuted} accessible={false}
-              style={styles.icon} />
+            <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
+              tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />
             <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
           </FeedbackPressable>
         );
