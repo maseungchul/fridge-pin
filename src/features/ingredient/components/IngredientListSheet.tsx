@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/features/ingredient/components/BottomSheet';
 import type { BottomSheetRef } from '@/features/ingredient/components/BottomSheet';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
@@ -357,8 +358,14 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             if (!isSelecting) toggleSelectionMode();
                             else setSelectedIds(allSelected ? [] : ingredients.map(item => item.id));
                           }} style={[styles.headerIconButton, styles.headerLeftButton]}>
-                          <MaterialDesignIcons name={isSelecting ? 'check-all' : 'check'} size={COMPACT_HEADER_ICON_SIZE}
-                            color={isSelecting && allSelected ? colors.chilled : colors.text} accessible={false} />
+                          {isSelecting ? (
+                            <MaterialDesignIcons name="check-all" size={COMPACT_HEADER_ICON_SIZE}
+                              color={allSelected ? colors.chilled : colors.text} accessible={false} />
+                          ) : (
+                            <Image source={require('../../../../assets/ingredient-select.svg')}
+                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                              contentFit="contain" tintColor={colors.text} accessible={false} />
+                          )}
                         </FeedbackPressable>
                       )}
                       <View style={[styles.heading, !secondary && !isSelecting && styles.headingWithActions]}>
