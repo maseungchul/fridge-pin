@@ -359,8 +359,9 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             else setSelectedIds(allSelected ? [] : ingredients.map(item => item.id));
                           }} style={[styles.headerIconButton, styles.headerLeftButton]}>
                           {isSelecting ? (
-                            <MaterialDesignIcons name="check-all" size={COMPACT_HEADER_ICON_SIZE}
-                              color={allSelected ? colors.chilled : colors.text} accessible={false} />
+                            <Image source={require('../../../../assets/ingredient-select-all.svg')}
+                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                              contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
                           ) : (
                             <Image source={require('../../../../assets/ingredient-select.svg')}
                               style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
