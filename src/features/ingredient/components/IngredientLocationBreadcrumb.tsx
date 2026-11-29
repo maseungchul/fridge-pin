@@ -3,7 +3,7 @@
  * 검색 결과와 이동 대기 목록에서 재료 위치의 경로를 공통 스타일로 표시한다.
  */
 import { StyleSheet, Text, View } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { createThemedStyles, spacing } from '@/theme/tokens';
 
@@ -18,7 +18,9 @@ export function IngredientLocationBreadcrumb({ path, sectionHeader = false }: {
       accessibilityLabel={sectionHeader ? path.join(', ') : undefined} style={styles.location}>
       {path.map((part, index) => (
         <View key={index} style={styles.part}>
-          {index > 0 ? <MaterialDesignIcons name="menu-right" size={16} color={colors.chilled} accessible={false} /> : null}
+          {index > 0 ? <Image source={require('../../../../assets/chevron-left.svg')}
+            style={{ width: 16, height: 16, transform: [{ scaleX: -1 }] }}
+            contentFit="contain" tintColor={colors.chilled} accessible={false} /> : null}
           <Text style={styles.text}>{part}</Text>
         </View>
       ))}
