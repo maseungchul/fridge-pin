@@ -4,7 +4,6 @@
  * 개수와 변경 처리는 호출자가 관리하며, 터치 영역·눌림 효과는 두 화면에서 동일하게 유지한다.
  */
 import { Image } from 'expo-image';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { createThemedStyles } from '@/theme/tokens';
@@ -31,7 +30,8 @@ export function QuantityStepper({ value, maximum, unit, accessibilityLabel, disa
     <View style={styles.counter}>
       <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.decrease', { label: accessibilityLabel })}
         disabled={disabled || value <= 1} onPress={() => onChange(-1)} style={styles.button}>
-        <MaterialDesignIcons name="minus" size={20} color={colors.text} accessible={false} />
+        <Image source={require('../../assets/minus.svg')} style={{ width: 20, height: 20 }}
+          contentFit="contain" tintColor={colors.text} accessible={false} />
       </FeedbackPressable>
       <Text numberOfLines={1} accessibilityLiveRegion="polite" style={styles.count}>{value}{unit}</Text>
       <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.increase', { label: accessibilityLabel })}

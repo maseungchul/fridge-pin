@@ -14,7 +14,6 @@ import { usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { ActivityIndicator, Alert, Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -358,14 +357,16 @@ export function RefrigeratorRegistrationScreen({
             {step === 'basic' && isEditing ? (
               <Image source={require('../../assets/ingredient-close.svg')}
                 style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
-            ) : <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />}
+            ) : <Image source={require('../../assets/arrow-left.svg')}
+              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
           </FeedbackPressable>
           {step === 'configuration' ? (
             <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('fridge.goHome')}
               accessibilityHint={t('fridge.goHomeHint')}
               accessibilityState={{ disabled: isSaving || isStepChanging || isFocusMoving }} style={styles.headerIconButton}
               disabled={isSaving || isStepChanging || isFocusMoving} onPress={cancelRegistration}>
-              <MaterialDesignIcons name="home-outline" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+              <Image source={require('../../assets/home.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                contentFit="contain" tintColor={colors.text} accessible={false} />
             </FeedbackPressable>
           ) : null}
         </View>
@@ -377,7 +378,9 @@ export function RefrigeratorRegistrationScreen({
             <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('fridge.goConfiguration')}
               accessibilityState={{ disabled: !draft.name.trim() || isSaving || isStepChanging || isUnavailable }} style={styles.headerIconButton}
               disabled={!draft.name.trim() || isSaving || isUnavailable} interactionBlocked={isStepChanging} onPress={() => changeStep('configuration')}>
-              <MaterialDesignIcons name="arrow-right" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+              <Image source={require('../../assets/arrow-left.svg')}
+                style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE, transform: [{ scaleX: -1 }] }}
+                contentFit="contain" tintColor={colors.text} accessible={false} />
             </FeedbackPressable>
           ) : (
             <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={isEditing ? t('fridge.saveEdit') : t('fridge.register')}
@@ -470,7 +473,8 @@ export function RefrigeratorRegistrationScreen({
                                   <FeedbackPressable iconFeedback feedback="danger" accessibilityRole="button" accessibilityLabel={t('fridge.removeRow', { row: index + 1 })} disabled={draft.rows.length <= 1}
                                     onPress={() => { Keyboard.dismiss(); updateStructure(removeDraftRow(draft, row.id)); }}
                                     style={styles.deleteRowButton}>
-                                    <MaterialDesignIcons name="trash-can-outline" size={18} color={colors.error} accessible={false} style={styles.controlIcon} />
+                                    <Image source={require('../../assets/trash.svg')} style={{ width: 18, height: 18 }}
+                                      contentFit="contain" tintColor={colors.error} accessible={false} />
                                   </FeedbackPressable>
                                 </View>
                               ))}
