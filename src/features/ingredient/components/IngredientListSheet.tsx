@@ -387,7 +387,9 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                       ) : isSelecting ? (
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
                           disabled={isBusy} interactionBlocked={isChanging} onPress={toggleSelectionMode} style={[styles.headerIconButton, styles.headerRightButton]}>
-                          <MaterialDesignIcons name="close" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                          <Image source={require('../../../../assets/ingredient-close.svg')}
+                            style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                            contentFit="contain" tintColor={colors.text} accessible={false} />
                         </FeedbackPressable>
                       ) : (
                         <View style={styles.headerActions}>
