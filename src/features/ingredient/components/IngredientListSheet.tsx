@@ -393,7 +393,9 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('shopping.importPurchased')}
                             disabled={isBusy || purchasedItems === undefined || purchasedItems?.length === 0} interactionBlocked={isChanging}
                             onPress={openPurchasedPanel} style={styles.headerIconButton}>
-                            <MaterialDesignIcons name="shopping-outline" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+                            <Image source={require('../../../../assets/ingredient-import-purchased.svg')}
+                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                              contentFit="contain" tintColor={colors.text} accessible={false} />
                           </FeedbackPressable>
                           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
                             accessibilityState={{ disabled: isLoading || error !== null || isChanging || isBusy }} disabled={isLoading || error !== null || isBusy}
