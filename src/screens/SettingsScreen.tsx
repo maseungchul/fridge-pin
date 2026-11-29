@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -31,6 +30,11 @@ type SettingsScreenProps = NativeStackScreenProps<MoreStackParamList, 'Settings'
 const languages = Object.keys(languageNames) as AppLanguage[];
 const themes = { system: 'settings.themeSystem', light: 'settings.themeLight', dark: 'settings.themeDark' } as const;
 const themeModes = Object.keys(themes) as ThemePreference[];
+const themeIcons = {
+  system: require('../../assets/theme-system.svg'),
+  light: require('../../assets/theme-light.svg'),
+  dark: require('../../assets/theme-dark.svg'),
+};
 
 export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
   const { mode, preference, colors, changeTheme, isChangingTheme } = useAppTheme();
@@ -83,8 +87,8 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
               <FeedbackPressable key={option} accessibilityRole="radio" accessibilityLabel={t(themes[option])}
                 accessibilityState={{ checked: preference === option, disabled: isChangingTheme }} disabled={isChangingTheme}
                 onPress={() => selectTheme(option)} style={[styles.option, preference === option && styles.selected]}>
-                <MaterialDesignIcons name={option === 'system' ? 'cellphone-cog' : option === 'light' ? 'weather-sunny' : 'weather-night'}
-                  size={20} color={colors.text} accessible={false} />
+                <Image source={themeIcons[option]} style={{ width: 20, height: 20 }}
+                  contentFit="contain" tintColor={colors.text} accessible={false} />
                 <Text style={styles.optionLabel}>{t(themes[option])}</Text>
                 <SelectionCheck selected={preference === option} />
               </FeedbackPressable>

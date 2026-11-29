@@ -9,7 +9,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
+import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -99,7 +99,8 @@ export function IngredientTagManagementScreen({ navigation }: NativeStackScreenP
         <Pressable style={styles.header} accessible={false} onPress={Keyboard.dismiss}>
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('more.back')}
             disabled={busy} onPress={() => navigation.goBack()} style={styles.backButton}>
-            <MaterialDesignIcons name="arrow-left" size={COMPACT_HEADER_ICON_SIZE} color={colors.text} accessible={false} />
+            <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+              contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
           <Text accessibilityRole="header" style={styles.title}>{t('tag.manageTitle')}</Text>
         </Pressable>
@@ -125,14 +126,16 @@ export function IngredientTagManagementScreen({ navigation }: NativeStackScreenP
           }
           renderItem={({ item: tag }) => (
             <View style={styles.row}>
-              <MaterialDesignIcons name="pound" size={18} color={colors.textMuted} accessible={false} />
+              <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }}
+                contentFit="contain" tintColor={colors.textMuted} accessible={false} />
               <TextInput key={inputRevision[tag.id] ?? 0} style={styles.name} defaultValue={tag.name}
                 accessibilityLabel={t('tag.rename', { name: tag.name })} maxLength={INGREDIENT_TAG_NAME_MAX_LENGTH}
                 editable={!busy} keyboardAppearance={mode} autoCorrect={false} returnKeyType="done" submitBehavior="blurAndSubmit"
                 onFocus={() => setError(null)} onEndEditing={({ nativeEvent }) => renameTag(tag, nativeEvent.text)} />
               <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.delete', { name: tag.name })}
                 feedback="danger" disabled={busy} style={styles.iconButton} onPress={() => confirmDelete(tag)}>
-                <MaterialDesignIcons name="trash-can-outline" size={20} color={colors.error} accessible={false} />
+                <Image source={require('../../assets/trash.svg')} style={{ width: 20, height: 20 }}
+                  contentFit="contain" tintColor={colors.error} accessible={false} />
               </FeedbackPressable>
             </View>
           )} />
