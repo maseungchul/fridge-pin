@@ -18,6 +18,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { getDraftLayout, getIngredientLocationPath } from '@/features/fridge/model/fridgeLayout';
 import type { Refrigerator } from '@/features/fridge/model/fridgeLayout';
 import { IngredientLocationBreadcrumb } from '@/features/ingredient/components/IngredientLocationBreadcrumb';
+import { IngredientListCountBadge } from '@/features/ingredient/components/IngredientListCountBadge';
 import { normalizeIngredientSearchText } from '@/features/ingredient/model/ingredient';
 import type { Ingredient, IngredientTag } from '@/features/ingredient/model/ingredient';
 import { useTranslation } from '@/i18n/LanguageProvider';
@@ -251,7 +252,7 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
             <View style={styles.summary} accessible accessibilityRole="header" accessibilityLiveRegion="polite"
               accessibilityLabel={t('search.resultCount', { count: results.length })}>
               <Text style={styles.summaryLabel}>{t('search.results')}</Text>
-              <View style={styles.countBadge}><Text style={styles.resultCount}>{results.length}</Text></View>
+              <IngredientListCountBadge count={results.length} />
             </View>
             <FlatList data={results} keyExtractor={item => item.ingredient.id} style={styles.list}
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
@@ -297,9 +298,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   feedback: { alignItems: 'center', paddingHorizontal: spacing.md },
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   summaryLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
-  countBadge: { minWidth: 22, minHeight: 22, paddingHorizontal: spacing.xs, borderRadius: 11,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.border },
-  resultCount: { color: colors.text, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
