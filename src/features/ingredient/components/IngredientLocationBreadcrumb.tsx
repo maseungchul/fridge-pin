@@ -29,11 +29,11 @@ export function IngredientLocationBreadcrumb({ path, sectionHeader = false }: {
   );
 }
 
-const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
+const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   location: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
     paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.chilledBackground },
-  sectionHeader: { backgroundColor: 'transparent' },
-  sectionBar: { position: 'absolute', left: mode === 'light' ? 0 : 2, top: 4, bottom: 4, width: 3,
+  sectionHeader: { paddingLeft: spacing.md + spacing.sm, backgroundColor: 'transparent' },
+  sectionBar: { position: 'absolute', left: spacing.md, top: 4, bottom: 4, width: 3,
     backgroundColor: colors.chilled },
   part: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   text: { color: colors.chilled, fontSize: 14, lineHeight: 21, fontWeight: '600', flexShrink: 1 },

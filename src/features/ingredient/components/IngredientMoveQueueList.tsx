@@ -141,7 +141,8 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
           ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : undefined}
         ListEmptyComponent={<EmptyListState message={t(onAssign ? 'unassigned.emptyTitle' : 'queue.emptyTitle')}
           description={t(onAssign ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
-        renderSectionHeader={({ section }) => <View style={[styles.sectionHeader, section !== sections[0] && styles.sectionSpacing]}>
+        renderSectionHeader={({ section }) => <View style={[styles.sectionHeader,
+          section === sections[0] ? !onAssign && styles.firstQueueSection : styles.sectionSpacing]}>
           <IngredientLocationBreadcrumb path={section.path} sectionHeader />
         </View>}
         renderItem={({ item, section }) => {
@@ -198,6 +199,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
   sectionHeader: { paddingBottom: 4 },
+  firstQueueSection: { paddingTop: spacing.md },
   sectionSpacing: { paddingTop: spacing.lg },
   guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
