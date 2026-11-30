@@ -5,7 +5,7 @@
  */
 import { BottomSheetBackdrop, BottomSheetModal, useBottomSheetInternal } from '@gorhom/bottom-sheet';
 import type { BottomSheetBackdropProps, BottomSheetModalProps } from '@gorhom/bottom-sheet';
-import { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PropsWithChildren, ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -79,17 +79,42 @@ export function BottomSheet({ ref, children, header, disabled, initialIndex = 0,
       pressBehavior={disabled ? 'none' : 'close'} opacity={1} accessible={false}
       style={[props.style, styles.backdrop]} />
   ), [disabled, styles.backdrop]);
-  // 기본 패널은 제목과 드래그 바를 손잡이로 사용한다.
-  const renderHandle = useCallback(() => (
-    <View onAccessibilityEscape={close}>
-      <View style={styles.dragIndicator} pointerEvents="none" accessible={false} />
-      {header}
-    </View>
-  ), [header, close, styles.dragIndicator]);
+  // 포털의 손잡이 컴포넌트 타입을 유지하고 제목과 닫기 동작만 갱신한다.
+  const [handle] = useState(() => {
+    let snapshot = { header, close };
+    const listeners = new Set<() => void>();
+    const subscribe = (listener: () => void) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    };
+    const getSnapshot = () => snapshot;
+
+    function SheetHandle() {
+      const { mode } = useAppTheme();
+      const styles = getStyles(mode);
+      const { header, close } = useSyncExternalStore(subscribe, getSnapshot);
+      return (
+        <View onAccessibilityEscape={close}>
+          <View style={styles.dragIndicator} pointerEvents="none" accessible={false} />
+          {header}
+        </View>
+      );
+    }
+
+    return {
+      Component: SheetHandle,
+      update(next: typeof snapshot) {
+        if (snapshot.header === next.header && snapshot.close === next.close) return;
+        snapshot = next;
+        listeners.forEach(listener => listener());
+      },
+    };
+  });
+  useLayoutEffect(() => { handle.update({ header, close }); }, [handle, header, close]);
   return (
     <BottomSheetModal ref={sheetRef} index={initialIndex} snapPoints={snapPoints} keyboardBlurBehavior={keyboardBlurBehavior}
       animationConfigs={TRANSITION_ANIMATION}
-      topInset={insets.top} handleComponent={renderHandle} backdropComponent={renderBackdrop}
+      topInset={insets.top} handleComponent={handle.Component} backdropComponent={renderBackdrop}
       containerComponent={SheetContainer}
       enableDynamicSizing={false} enableOverDrag={false} enableContentPanningGesture={false}
       enableHandlePanningGesture={!disabled} enablePanDownToClose={!disabled}
