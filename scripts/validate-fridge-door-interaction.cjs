@@ -129,8 +129,15 @@ test('양문형의 한 칸 본체는 넓게 표시하고 도어포켓은 가로�
   }
 
   const oneDoor = getFridgeFocusGeometry(singleDoor, { ...target, canvas: { ...target.canvas, width: 135 } }, viewport, sizeViewport, true);
+  const twoRows = { ...twoDoor, rows: [twoDoor.rows[0], draft.rows[1]] };
+  const twoRowsOpened = getFridgeFocusGeometry(twoRows, target, viewport, sizeViewport, true, 60);
+  const twoRowsWithoutExtension = getFridgeFocusGeometry(twoRows, target, viewport, sizeViewport, true);
+  assert.equal(twoRowsOpened.height, twoRowsWithoutExtension.height);
   const body = twoDoor.rows[0].compartments[0];
   body.slots.push({ ...body.slots[0] });
+  const twoRowsTwoSlots = getFridgeFocusGeometry(twoRows, target, viewport, sizeViewport, true);
+  assert.equal(twoRowsOpened.body.width, twoRowsTwoSlots.body.width);
+  assert.equal(twoRowsOpened.height, twoRowsTwoSlots.height);
   const twoSlots = getFridgeFocusGeometry(twoDoor, target, viewport, sizeViewport, true);
   assert.equal(oneDoor.body.width, twoSlots.body.width);
   assert.equal(oneDoor.height, twoSlots.height);

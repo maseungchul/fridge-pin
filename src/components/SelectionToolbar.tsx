@@ -20,6 +20,7 @@ const toolbarIcons = {
   'sticker-check-outline': require('../../assets/home-toolbar-consumed.svg'),
   'map-marker-outline': require('../../assets/icon-location.svg'),
   restore: require('../../assets/icon-restore.svg'),
+  'check-circle-outline': require('../../assets/shopping-purchased.svg'),
 } as const;
 
 export function SelectionToolbar({ children, background = 'surface', compact = false }: {

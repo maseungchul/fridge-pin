@@ -418,7 +418,7 @@ export function getFridgeFocusGeometry(draft: FridgeInteriorMapProps['draft'], f
     getFridgeAreaEditSize(door.storageEnabled ? door.slots : [], false));
   const minimumWidth = Math.max(bodyMinimum.width, ...pocketMinimums.map(size => size.width * group.doors.length));
   const minimumHeight = Math.max(bodyMinimum.height, ...pocketMinimums.map(size => size.height));
-  const isSingleSlotTwoDoor = group.body.slots.length === 1
+  const isSingleSlotTwoDoor = draft.rows.length === 1 && group.body.slots.length === 1
     && row.doors.length === 2 && row.doors.every(door => door.kind === 'HINGED');
   function fitSize(indicatorHeight: number) {
     const availableBodyHeight = Math.max(1, sizingHeight - indicatorHeight);

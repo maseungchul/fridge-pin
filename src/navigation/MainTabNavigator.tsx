@@ -111,7 +111,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   return (
     <Tab.Navigator initialRouteName="Home" tabBar={props => shoppingAction ? (
       <SelectionToolbar background="background">
-        <SelectionToolbarButton icon={shoppingAction.isUndo ? 'undo-variant' : 'check-circle-outline'}
+        <SelectionToolbarButton icon={shoppingAction.isUndo ? 'restore' : 'check-circle-outline'}
           label={t(shoppingAction.isUndo ? 'shopping.undoPurchase' : 'shopping.purchasedTab')}
           disabled={shoppingAction.disabled} onPress={shoppingAction.onPurchase} />
         {shoppingAction.onRegister ? (
