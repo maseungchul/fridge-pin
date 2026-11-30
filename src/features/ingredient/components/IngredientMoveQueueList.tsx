@@ -21,7 +21,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { getErrorMessage } from '@/i18n/errors';
 import { formatDate } from '@/i18n/translations';
-import { COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles } from '@/theme/headerStyles';
+import { COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, HEADER_CONTENT_HEIGHT, getCompactHeaderStyles } from '@/theme/headerStyles';
 
 export function useMoveQueueSelection() {
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
@@ -61,7 +61,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
       </View>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
         style={styles.title}>{t(unassigned ? 'unassigned.title' : 'queue.title', { count: ingredients.length })}</Text>
-      <View style={styles.headerRight}>
+      <View style={[styles.headerRight, onBack && styles.headerRightWithBack]}>
         {selectedIds ? (
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={disabled} onPress={() => setSelectedIds(null)} style={styles.headerButton}>
@@ -185,8 +185,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   header: { ...getCompactHeaderStyles(mode).header, gap: 0 },
   title: { ...getCompactHeaderStyles(mode).title, flex: 1, textAlign: 'center' },
   headerLeft: { flexDirection: 'row', marginLeft: -COMPACT_HEADER_ICON_INSET },
-  headerRight: { width: 48, marginRight: -COMPACT_HEADER_ICON_INSET },
-  headerButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  headerRight: { width: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET, alignItems: 'flex-end' },
+  headerRightWithBack: { width: HEADER_CONTENT_HEIGHT * 2 },
+  headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
   sectionSpacing: { paddingTop: spacing.lg },
   guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
