@@ -22,7 +22,7 @@ import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { spacing, createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { HEADER_CONTENT_HEIGHT, HEADER_ICON_INSET, HEADER_ICON_SIZE, getHeaderStyles } from '@/theme/headerStyles';
+import { HEADER_CONTENT_HEIGHT, HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, getHeaderStyles } from '@/theme/headerStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { alertTitles } from '@/constants/alertTitles';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
@@ -162,14 +162,14 @@ export function ShoppingScreen({ navigation, onSelectionModeChange }: ShoppingSc
           accessibilityState={isSelecting ? { selected: allSelected } : undefined}
           onPress={() => { if (!isSelecting) setIsSelecting(true); else setSelectedIds(allSelected ? [] : items.map(item => item.id)); }}
           style={[styles.headerButton, styles.leftButton]}>
-          <Image source={isSelecting ? require('../../assets/ingredient-select-all.svg') : require('../../assets/ingredient-select.svg')} style={{ width: HEADER_ICON_SIZE, height: HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
+          <Image source={isSelecting ? require('../../assets/ingredient-select-all.svg') : require('../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('tabs.shopping')}</Text>
         {isPlannedTab || isSelecting ? <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.cancelSelection' : 'shopping.add')}
           accessibilityState={{ disabled: isLoading || hasLoadError || isProcessing }} disabled={isLoading || hasLoadError || isProcessing}
           onPress={() => { if (isSelecting) { setIsSelecting(false); setSelectedIds([]); } else navigation.navigate('ShoppingForm'); }} style={[styles.headerButton, styles.rightButton]}>
           <Image source={isSelecting ? require('../../assets/ingredient-close.svg') : require('../../assets/ingredient-add.svg')}
-            style={{ width: HEADER_ICON_SIZE, height: HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
+            style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable> : <View style={[styles.headerButton, styles.rightButton]} />}
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
