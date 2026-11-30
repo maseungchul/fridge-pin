@@ -42,6 +42,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
   const { t } = useTranslation();
   const { selectedIds, setSelectedIds } = selection;
   const allSelected = ingredients.length > 0 && ingredients.every(item => selectedIds?.includes(item.id));
+  const title = t(unassigned ? 'unassigned.title' : 'queue.title', { count: ingredients.length });
 
   return (
     <View style={styles.header}>
@@ -59,8 +60,21 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
           <Image source={selectedIds ? require('../../../../assets/ingredient-select-all.svg') : require('../../../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
       </View>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-        style={styles.title}>{t(unassigned ? 'unassigned.title' : 'queue.title', { count: ingredients.length })}</Text>
+      {onBack ? (
+        <View accessible accessibilityRole="header" accessibilityLabel={ingredients.length > 0 ? title : t('queue.pending')}
+          style={styles.titleGroup}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+            style={[styles.title, styles.groupedTitle]}>{t('queue.pending')}</Text>
+          {ingredients.length > 0 ? (
+            <View style={styles.titleCountBadge}>
+              <Text style={styles.titleCount}>{ingredients.length}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+          style={styles.title}>{title}</Text>
+      )}
       <View style={[styles.headerRight, onBack && styles.headerRightWithBack]}>
         {selectedIds ? (
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
@@ -184,6 +198,12 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
 const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   header: { ...getCompactHeaderStyles(mode).header, gap: 0 },
   title: { ...getCompactHeaderStyles(mode).title, flex: 1, textAlign: 'center' },
+  titleGroup: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
+  groupedTitle: { flex: 0, flexShrink: 1 },
+  titleCountBadge: { minWidth: 18, minHeight: 18, paddingHorizontal: spacing.xs, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text, transform: [{ translateY: -7 }] },
+  titleCount: { color: colors.background, fontSize: 12, lineHeight: 16,
+    fontWeight: '700', includeFontPadding: false },
   headerLeft: { flexDirection: 'row', marginLeft: -COMPACT_HEADER_ICON_INSET },
   headerRight: { width: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET, alignItems: 'flex-end' },
   headerRightWithBack: { width: HEADER_CONTENT_HEIGHT * 2 },
