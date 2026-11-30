@@ -41,8 +41,8 @@ type ShoppingScreenProps = CompositeScreenProps<
 > & { onSelectionModeChange: (actions: ShoppingSelectionActions | null) => void };
 
 const shoppingTabs = [
-  { id: 'planned', label: 'shopping.plannedTab', icon: require('../../assets/shopping-list.svg') },
-  { id: 'purchased', label: 'shopping.purchasedTab', icon: require('../../assets/shopping-purchased.svg') },
+  { id: 'planned', label: 'shopping.plannedTab' },
+  { id: 'purchased', label: 'shopping.purchasedTab' },
 ] as const;
 
 type ShoppingTab = (typeof shoppingTabs)[number]['id'];
@@ -173,7 +173,7 @@ export function ShoppingScreen({ navigation, onSelectionModeChange }: ShoppingSc
         </FeedbackPressable> : <View style={[styles.headerButton, styles.rightButton]} />}
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
-        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} />
+        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} chipStyle={styles.listTab} />
       {isLoading && (!hasLoaded || showLoading) ? (
         <View style={styles.feedback}>
           {showLoading ? <ActivityIndicator color={colors.text} accessibilityLabel={t('common.loading')} /> : null}
@@ -218,6 +218,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   leftButton: { marginLeft: -HEADER_ICON_INSET },
   rightButton: { marginRight: -HEADER_ICON_INSET },
   listTabs: { marginHorizontal: spacing.md, marginTop: 12, marginBottom: spacing.xs },
+  listTab: { paddingHorizontal: spacing.md },
   listContent: { paddingBottom: spacing.lg },
   feedback: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md, gap: spacing.md },
   error: { color: colors.error, marginTop: spacing.xs },

@@ -1,6 +1,6 @@
 /**
  * @file
- * IconChipTabs는 아이콘과 문구를 함께 표시하는 탭 전환 UI다.
+ * IconChipTabs는 문구와 선택적인 아이콘을 표시하는 탭 전환 UI다.
  * 활성 탭과 전환 동작은 사용하는 화면에서 관리한다.
  */
 import { StyleSheet, Text, View } from 'react-native';
@@ -11,14 +11,15 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { createThemedStyles, spacing } from '@/theme/tokens';
 
 interface IconChipTabsProps<TabId extends string> {
-  tabs: readonly { id: TabId; label: string; icon: number }[];
+  tabs: readonly { id: TabId; label: string; icon?: number }[];
   activeTab: TabId;
   onChange: (tab: TabId) => void;
   interactionBlocked?: boolean;
   style?: StyleProp<ViewStyle>;
+  chipStyle?: StyleProp<ViewStyle>;
 }
 
-export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, interactionBlocked = false, style }: IconChipTabsProps<TabId>) {
+export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, interactionBlocked = false, style, chipStyle }: IconChipTabsProps<TabId>) {
   const { mode, colors } = useAppTheme();
   const styles = getIconChipTabStyles(mode);
 
@@ -29,9 +30,9 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
         return (
           <FeedbackPressable key={id} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected, disabled: interactionBlocked }} interactionBlocked={interactionBlocked}
-            hitSlop={2} feedback="chip" onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip]}>
-            <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
-              tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />
+            hitSlop={2} feedback="chip" onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip, chipStyle]}>
+            {icon != null && <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
+              tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />}
             <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
           </FeedbackPressable>
         );
