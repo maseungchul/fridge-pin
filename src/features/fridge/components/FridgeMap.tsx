@@ -184,6 +184,8 @@ export function FridgeMap({
     <View style={[styles.map, style]}>
       {areas.map(area => {
         const areaSelected = selectedAreaId === area.id;
+        const areaSlots = positions.filter(position => position.areaId === area.id)
+          .filter((position, index, all) => all.findIndex(candidate => candidate.slotId === position.slotId) === index);
         const rowInteraction = slotInteraction && area.isBody;
         const Position = rowInteraction ? Pressable : positionInteraction ? FeedbackPressable : View;
         return (
@@ -200,10 +202,10 @@ export function FridgeMap({
                 cornerStyle,
                 areaSelected && !groupInteraction && { borderColor: selectionColor }]}>
               {areaHeader}
-              <View style={[styles.areaContent, area.isBody && styles.bodyContent, { backgroundColor: palette?.frame ?? fridgeSurfaces.frame }]}>
+              <View style={[styles.areaContent, area.isBody && styles.bodyContent,
+                { backgroundColor: palette?.frame ?? fridgeSurfaces.frame }]}>
                 {/* 영역에 연결된 칸만 전달받은 순서대로 세로로 나열한다. */}
-                {positions.filter(position => position.areaId === area.id)
-                  .filter((position, index, all) => all.findIndex(candidate => candidate.slotId === position.slotId) === index).map((firstPosition, slotIndex) => {
+                {areaSlots.map((firstPosition, slotIndex) => {
                   // 위→아래 칸 순서를 유지하고 같은 칸의 좌우 분할만 한 행에 묶는다.
                   const slotPositions = positions.filter(position => position.slotId === firstPosition.slotId);
                   const slotLabel = `${area.compartment} → ${area.name} → ${getSlotName(slotIndex, t)}`;
@@ -212,8 +214,10 @@ export function FridgeMap({
                     ? selectedPositionId : firstPosition.id;
                   return (
                     <View key={firstPosition.slotId}
-                      style={[styles.slot, area.isBody && slotIndex > 0 && styles.slotSeparator]}>
-                      <View style={styles.slotRow}>
+                      style={[styles.slot, !area.isBody && styles.pocketSlot,
+                        !area.isBody && slotIndex === areaSlots.length - 1 && styles.bottomPocketSlot,
+                        area.isBody && slotIndex > 0 && styles.slotSeparator]}>
+                      <View style={[styles.slotRow, !area.isBody && styles.pocketSlotRow]}>
                         {slotPositions.map((position, positionIndex) => {
                           const selected = rowInteraction
                             ? selectedSlotIndex === slotIndex && selectedSlotPositionId === position.id
@@ -334,6 +338,16 @@ const getStyles = createThemedStyles(({ colors, fridgeSurfaces }) => StyleSheet.
   },
   slot: {
     flex: 1,
+  },
+  // 각 포켓은 배정된 구역 안에서 높이를 제한한다.
+  pocketSlot: {
+    justifyContent: 'center',
+  },
+  bottomPocketSlot: {
+    justifyContent: 'flex-end',
+  },
+  pocketSlotRow: {
+    maxHeight: 160,
   },
   // 좌우 분할도 선택한 위치의 내부 면만 칠하고 구분선 주변은 비워 둔다.
   bodyCellHighlight: {
