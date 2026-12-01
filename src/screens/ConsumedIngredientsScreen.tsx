@@ -214,7 +214,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
                       ? current.filter(id => id !== item.id) : [...current, item.id]);
                   }} style={[styles.item, checked && styles.checkedItem]}>
                   {checked ? (
-                    <Image source={require('../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                    <Image source={require('../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View>}
                   {content}
                 </FeedbackPressable>

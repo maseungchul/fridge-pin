@@ -386,7 +386,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                     onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
                     style={[styles.item, isSelecting && styles.selectableItem, isSelecting && selectedIds.includes(item.id) && styles.selectedItem]}>
                     {isSelecting ? selectedIds.includes(item.id) ? (
-                      <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                      <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                     ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
                     <View style={styles.itemDetails}>
                       <View style={styles.itemHeader}>

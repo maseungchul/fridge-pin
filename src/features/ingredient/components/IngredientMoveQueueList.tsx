@@ -178,7 +178,7 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
               onPress={() => toggleItem(item.id)}
               style={[styles.item, checked && styles.selectedItem]}>
               <View style={styles.selectionCircleContainer}>
-                {checked ? <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                {checked ? <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   : <View style={styles.selectionCircle} />}
               </View>
               {details}
