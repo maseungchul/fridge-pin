@@ -1,7 +1,7 @@
 /**
  * @file
  * 이동 대기와 위치 지정 필요 목록의 재료를 출발 위치별로 묶어 표시한다.
- * 목록 종류에 따라 선택한 재료를 대기 목록에서 빼거나, 삭제·새 위치 지정으로 연결한다.
+ * 관리 시트와 가져오기 패널에서 같은 목록과 선택 동작을 사용한다.
  */
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { EmptyListState } from '@/components/EmptyListState';
+import type { UnassignedIngredient } from '@/db/ingredientRepository';
 import { getIngredientLocationPath } from '@/features/fridge/model/fridgeLayout';
 import type { FridgeLayout } from '@/features/fridge/model/fridgeLayout';
 import { IngredientLocationBreadcrumb } from '@/features/ingredient/components/IngredientLocationBreadcrumb';
@@ -22,20 +23,35 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { getErrorMessage } from '@/i18n/errors';
 import { formatDate } from '@/i18n/translations';
+import type { Translator } from '@/i18n/translations';
 import { COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, HEADER_CONTENT_HEIGHT, getCompactHeaderStyles } from '@/theme/headerStyles';
 
-export function useMoveQueueSelection() {
-  const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
-  return { selectedIds, setSelectedIds };
+export function useMoveQueueSelection(initialIds: string[] | null = null) {
+  const [selectedIds, setSelectedIds] = useState(initialIds);
+  function toggleItem(id: string) {
+    setSelectedIds(current => current && (current.includes(id)
+      ? current.filter(selectedId => selectedId !== id) : [...current, id]));
+  }
+  return { selectedIds, setSelectedIds, toggleItem };
 }
 
 type QueueSelection = ReturnType<typeof useMoveQueueSelection>;
 
-export function IngredientMoveQueueHeader({ ingredients, selection, disabled, onBack, unassigned }: {
+/** 도면에서 사라진 칸은 저장 당시의 단·열·좌우 정보를 사용한다. */
+export function getUnassignedIngredientSourcePath(item: UnassignedIngredient | undefined, t: Translator) {
+  if (!item) return;
+  const column = item.firstColumn === item.lastColumn ? item.firstColumn : `${item.firstColumn}~${item.lastColumn}`;
+  const row = item.doorCount === 1 ? t('fridge.rowLocation', { row: item.rowNumber })
+    : t('fridge.columnLocation', { row: item.rowNumber, column });
+  const slot = t('fridge.shortSlotName', { index: item.slotNumber });
+  const direction = item.drawerNumber ? t(item.drawerNumber === 1 ? 'fridge.left' : 'fridge.right') : null;
+  return [row, item.isBody ? t('fridge.body') : t('fridge.doorPocket'), direction ? `${slot} · ${direction}` : slot];
+}
+
+export function IngredientMoveQueueHeader({ ingredients, selection, disabled, unassigned }: {
   ingredients: Ingredient[];
   selection: QueueSelection;
   disabled: boolean;
-  onBack?: () => void;
   unassigned?: boolean;
 }) {
   const { mode, colors } = useAppTheme();
@@ -49,12 +65,6 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
   return (
     <View style={styles.header}>
       <View style={styles.headerLeft}>
-        {onBack ? (
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.back')}
-            disabled={disabled} onPress={onBack} style={styles.headerButton}>
-            <Image source={require('../../../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
-          </FeedbackPressable>
-        ) : null}
         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(selectedIds ? 'ingredient.selectAll' : 'ingredient.select')}
           accessibilityState={{ disabled: disabled || ingredients.length === 0, ...(selectedIds ? { selected: allSelected } : {}) }}
           disabled={disabled || ingredients.length === 0} style={styles.headerButton}
@@ -68,7 +78,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, on
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>{title}</Text>
         {count > 0 ? <IngredientListCountBadge count={count} /> : null}
       </View>
-      <View style={[styles.headerRight, onBack && styles.headerRightWithBack]}>
+      <View style={styles.headerRight}>
         {selectedIds ? (
           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={disabled} onPress={() => setSelectedIds(null)} style={styles.headerButton}>
@@ -85,7 +95,7 @@ interface IngredientMoveQueueListProps {
   layout?: FridgeLayout;
   disabled: boolean;
   selection: QueueSelection;
-  onRemove: (ids: string[]) => void | Promise<void>;
+  onRemove?: (ids: string[]) => void | Promise<void>;
   onAssign?: (ids: string[]) => void;
   getSourcePath?: (id: string) => string[] | undefined;
 }
@@ -97,13 +107,15 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const removalPending = useRef(false);
-  const { selectedIds, setSelectedIds } = selection;
+  const { selectedIds, setSelectedIds, toggleItem } = selection;
+  const unassigned = !!getSourcePath;
+  const showGuide = unassigned && !!onRemove;
   const targets = ingredients.filter(item => selectedIds?.includes(item.id));
 
   function requestRemoval() {
-    if (disabled || targets.length === 0 || removalPending.current) return;
+    if (!onRemove || disabled || targets.length === 0 || removalPending.current) return;
     removalPending.current = true;
-    Alert.alert(t('common.warning'), t(onAssign ? 'ingredient.deleteSelectedConfirm' : 'queue.deleteSelectedConfirm', { count: targets.length }), [
+    Alert.alert(t('common.warning'), t(unassigned ? 'ingredient.deleteSelectedConfirm' : 'queue.deleteSelectedConfirm', { count: targets.length }), [
       { text: t('common.cancel'), style: 'cancel', onPress: () => { removalPending.current = false; } },
       { text: t('common.delete'), style: 'destructive', onPress: async () => {
         if (!removalPending.current) return;
@@ -137,12 +149,12 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
         showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
         scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds ? 0 : insets.bottom), left: 0, right: spacing.xs }}
         style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds ? 0 : insets.bottom }]}
-        ListHeaderComponent={onAssign && ingredients.length > 0
+        ListHeaderComponent={showGuide && ingredients.length > 0
           ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : undefined}
-        ListEmptyComponent={<EmptyListState message={t(onAssign ? 'unassigned.emptyTitle' : 'queue.emptyTitle')}
-          description={t(onAssign ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
+        ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}
+          description={t(unassigned ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
         renderSectionHeader={({ section }) => <View style={[styles.sectionHeader,
-          section === sections[0] ? !onAssign && styles.firstQueueSection : styles.sectionSpacing]}>
+          section === sections[0] ? !showGuide && styles.firstQueueSection : styles.sectionSpacing]}>
           <IngredientLocationBreadcrumb path={section.path} sectionHeader />
         </View>}
         renderItem={({ item, section }) => {
@@ -161,8 +173,7 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
             <FeedbackPressable accessibilityRole="checkbox" accessibilityLabel={t('ingredient.selectItem', { name: item.name })}
               accessibilityHint={section.title} accessibilityValue={{ text: `${item.quantity}, ${expiration.label}` }}
               accessibilityState={{ checked, disabled }} disabled={disabled} feedback="none"
-              onPress={() => setSelectedIds(current => current && (current.includes(item.id)
-                ? current.filter(id => id !== item.id) : [...current, item.id]))}
+              onPress={() => toggleItem(item.id)}
               style={[styles.item, checked && styles.selectedItem]}>
               <View style={styles.selectionCircleContainer}>
                 {checked ? <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
@@ -172,7 +183,7 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
             </FeedbackPressable>
           ) : <View style={styles.item}>{details}</View>;
         }} />
-      {selectedIds ? (
+      {selectedIds && onRemove ? (
         <SelectionToolbar compact>
           {onAssign ? (
             <SelectionToolbarButton icon="map-marker-outline" label={t('unassigned.choose')} disabled={disabled || targets.length === 0}
@@ -181,7 +192,7 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
               }} />
           ) : null}
           <SelectionToolbarButton icon="trash-can-outline" label={t('common.delete')}
-            accessibilityLabel={t(onAssign ? 'ingredient.deleteSelected' : 'queue.deleteSelected')}
+            accessibilityLabel={t(unassigned ? 'ingredient.deleteSelected' : 'queue.deleteSelected')}
             disabled={disabled || targets.length === 0} destructive onPress={requestRemoval} />
         </SelectionToolbar>
       ) : null}
@@ -195,7 +206,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   titleGroup: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
   headerLeft: { flexDirection: 'row', marginLeft: -COMPACT_HEADER_ICON_INSET },
   headerRight: { width: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET, alignItems: 'flex-end' },
-  headerRightWithBack: { width: HEADER_CONTENT_HEIGHT * 2 },
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
   sectionHeader: { paddingBottom: 4 },

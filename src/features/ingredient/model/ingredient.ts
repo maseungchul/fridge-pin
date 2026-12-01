@@ -35,6 +35,12 @@ export interface Ingredient {
 
 export type IngredientDraft = Pick<Ingredient, 'name' | 'quantity' | 'memo' | 'expirationDate'>;
 
+/** 목록에서 먼저 고른 항목은 홈 도면에서 칸을 열 때 다시 선택해 둔다. */
+export interface IngredientImportRequest {
+  source: 'unassigned' | 'purchased';
+  ids: string[];
+}
+
 /** 소비 당시 정보와 원래 위치를 보존하며, 복구가 끝날 때까지 목록에 남긴다. */
 export interface ConsumedIngredient extends Ingredient {
   consumedAt: string;

@@ -1,21 +1,19 @@
 /**
  * @file
- * 구매 완료 품목 등록, 소비 완료 재료 복구, 위치 재지정에 사용할 칸을 공통 도면에서 선택한다.
- * 선택한 칸에 저장하기 전까지 원래 목록의 항목을 유지한다.
+ * 원래 위치가 사라진 소비 완료 재료의 복구 위치를 냉장고 도면에서 선택한다.
+ * 복구가 완료될 때까지 소비 완료 기록을 유지한다.
  */
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ActivityIndicator, Alert, Animated, BackHandler, StyleSheet, Text, View, useAnimatedValue } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useToast } from '@/components/ToastProvider';
-import { assignIngredients, getConsumedIngredient, getIngredients, restoreConsumedIngredient } from '@/db/ingredientRepository';
+import { getConsumedIngredient, getIngredients, restoreConsumedIngredient } from '@/db/ingredientRepository';
 import { getRefrigerator } from '@/db/refrigeratorRepository';
-import { preparePurchasedIngredientRegistrations, registerPurchasedIngredients } from '@/db/shoppingRepository';
 import { FridgeFocusView, FridgeInteriorMap, useFridgeFocus } from '@/features/fridge/components/FridgeInteriorMap';
 import type { FridgeFocusPhase } from '@/features/fridge/components/FridgeInteriorMap';
 import { getDraftLayout, getPositionName } from '@/features/fridge/model/fridgeLayout';
@@ -28,21 +26,16 @@ import { HEADER_CONTENT_HEIGHT, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles
 import { spacing, createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
-type IngredientPositionScreenProps = NativeStackScreenProps<RootStackParamList, 'IngredientRestore' | 'IngredientAssign' | 'ShoppingIngredientRegistration'>;
-type PositionResult = { refrigerator: Refrigerator | null; record: ConsumedIngredient | null; ingredients: Ingredient[] } | { error: unknown };
+type IngredientRestoreScreenProps = NativeStackScreenProps<RootStackParamList, 'IngredientRestore'>;
+type RestoreResult = { refrigerator: Refrigerator | null; record: ConsumedIngredient; ingredients: Ingredient[] } | { error: unknown };
 
-export function IngredientPositionScreen({ navigation, route }: IngredientPositionScreenProps) {
+export function IngredientRestoreScreen({ navigation, route }: IngredientRestoreScreenProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
-  const showToast = useToast();
   const db = useSQLiteContext();
   const params = route.params;
-  const purchasedItems = 'items' in params ? params.items : null;
-  const unassignedIds = 'ids' in params ? params.ids : null;
-  const batchCount = purchasedItems?.length ?? unassignedIds?.length;
-  const usesHeaderAction = batchCount !== undefined;
-  const [result, setResult] = useState<PositionResult | null>(null);
+  const [result, setResult] = useState<RestoreResult | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<{ index: number; positionId?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const saving = useRef(false);
@@ -63,8 +56,8 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
     resetFocus();
     setSelectedSlot(null);
     try {
-      const record = 'id' in params ? await getConsumedIngredient(db, params) : null;
-      if ('id' in params && !record) throw new AppError('errors.consumedIngredientMissing');
+      const record = await getConsumedIngredient(db, params);
+      if (!record) throw new AppError('errors.consumedIngredientMissing');
       const refrigerator = await getRefrigerator(db);
       const ingredients = refrigerator ? await getIngredients(db) : [];
       if (request === loadRequest.current) setResult({ refrigerator, record, ingredients });
@@ -93,60 +86,23 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
   const layout = loaded?.refrigerator ? getDraftLayout(loaded.refrigerator, [], t) : null;
   const position = layout?.positions.find(candidate => candidate.id === selectedSlot?.positionId && candidate.areaId === selectedAreaId);
   const area = layout?.areas.find(candidate => candidate.id === position?.areaId);
-  const canConfirm = !!position && focusPhase === 'open' && (!!batchCount || !!loaded?.record);
-  const showRegisterHighlight = usesHeaderAction && canConfirm;
-  const registerOpacity = useAnimatedValue(1);
-
-  useEffect(() => {
-    if (!showRegisterHighlight) return;
-
-    // 등록이 가능해진 순간에만 강조해 칸을 바꿀 때 효과가 반복되지 않게 한다.
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(registerOpacity, { toValue: 0.2, duration: 800, useNativeDriver: true, isInteraction: false }),
-      Animated.timing(registerOpacity, { toValue: 1, duration: 800, useNativeDriver: true, isInteraction: false }),
-    ]), { iterations: 3 });
-    animation.start();
-    return () => {
-      animation.stop();
-      registerOpacity.setValue(1);
-    };
-  }, [registerOpacity, showRegisterHighlight]);
+  const canConfirm = !!position && focusPhase === 'open';
 
   function goBack() {
     if (!saving.current) navigation.goBack();
   }
 
   async function confirmPosition() {
-    if (!position || saving.current || !canConfirm) return;
+    if (!loaded || !position || saving.current || !canConfirm) return;
     saving.current = true;
     setIsSaving(true);
     const destination: Pick<Ingredient, 'slotId' | 'drawerNumber'> = { slotId: position.slotId, drawerNumber: position.drawerNumber ?? 0 };
     try {
-      if (purchasedItems) {
-        await registerPurchasedIngredients(db, preparePurchasedIngredientRegistrations(purchasedItems), destination);
-      } else if (unassignedIds) {
-        await assignIngredients(db, unassignedIds, destination);
-      } else if (loaded?.record) {
-        await restoreConsumedIngredient(db, loaded.record, destination);
-      }
+      await restoreConsumedIngredient(db, loaded.record, destination);
     } catch (error) {
       saving.current = false;
       setIsSaving(false);
-      Alert.alert(t('common.error'), getErrorMessage(error, t,
-        t(purchasedItems ? 'ingredient.saveError' : unassignedIds ? 'unassigned.assignError' : 'consumed.restoreError')),
-        [{ text: t('common.ok') }]);
-      return;
-    }
-    if (unassignedIds) {
-      leaving.current = true;
-      navigation.goBack();
-      showToast(t('queue.moved', { count: unassignedIds.length }));
-      return;
-    }
-    if (purchasedItems) {
-      leaving.current = true;
-      navigation.goBack();
-      showToast(t('shopping.importRegistered', { count: purchasedItems.length }));
+      Alert.alert(t('common.error'), getErrorMessage(error, t, t('consumed.restoreError')), [{ text: t('common.ok') }]);
       return;
     }
     Alert.alert(t('common.info'), t('consumed.restored'), [{ text: t('common.ok'), onPress: () => {
@@ -159,40 +115,21 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
   return (
     <SafeAreaView style={styles.container} onAccessibilityEscape={goBack}>
       <View style={styles.header}>
-        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(purchasedItems
-          ? 'shopping.backToPurchased' : unassignedIds ? 'ingredient.back' : 'consumed.back')}
+        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('consumed.back')}
           disabled={isSaving} accessibilityState={{ disabled: isSaving }} onPress={goBack} style={styles.backButton}>
           <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>
-        <Text accessibilityRole="header" style={[styles.title, usesHeaderAction && styles.centeredTitle]}>
-          {t(usesHeaderAction ? 'shopping.selectPosition' : 'consumed.selectPosition')}
-        </Text>
-        {usesHeaderAction ? (
-          <Animated.View style={[styles.registerAction, { opacity: canConfirm && !isSaving ? registerOpacity : 1 }]}>
-            <FeedbackPressable iconFeedback accessibilityRole="button"
-              accessibilityLabel={t(unassignedIds ? 'unassigned.assignHere' : 'shopping.registerHere', { count: batchCount })}
-              disabled={!canConfirm || isSaving} accessibilityState={{ disabled: !canConfirm || isSaving, busy: isSaving }}
-              onPress={confirmPosition} style={styles.registerButton}>
-              {isSaving ? <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.registering')} /> :
-                <Image source={require('../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
-            </FeedbackPressable>
-          </Animated.View>
-        ) : null}
+        <Text accessibilityRole="header" style={styles.title}>{t('consumed.selectPosition')}</Text>
       </View>
       {!result ? <View style={styles.feedback}><ActivityIndicator color={colors.text} accessibilityLabel={t('home.loading')} /></View>
         : 'error' in result ? <View style={styles.feedback}>
-          <Text accessibilityRole="alert" style={styles.error}>{getErrorMessage(result.error, t,
-            t(purchasedItems || unassignedIds ? 'home.loadError' : 'consumed.loadError'))}</Text>
+          <Text accessibilityRole="alert" style={styles.error}>{getErrorMessage(result.error, t, t('consumed.loadError'))}</Text>
           <PrimaryButton label={t('common.retry')} variant="secondary" onPress={loadPosition} style={styles.retry} />
         </View> : !result.refrigerator ? <View style={styles.feedback}>
-          <Text style={styles.emptyTitle}>{t(purchasedItems || unassignedIds ? 'home.emptyTitle' : 'consumed.noFridge')}</Text>
-          <Text style={styles.description}>{t(purchasedItems ? 'shopping.noFridgeDescription'
-            : unassignedIds ? 'home.emptyDescription' : 'consumed.noFridgeDescription')}</Text>
+          <Text style={styles.emptyTitle}>{t('consumed.noFridge')}</Text>
+          <Text style={styles.description}>{t('consumed.noFridgeDescription')}</Text>
         </View> : <>
-          <Text style={styles.guide}>{result.record
-            ? t('consumed.selectDescription', { name: result.record.name })
-            : unassignedIds ? t('unassigned.chooseGuide', { count: unassignedIds.length })
-              : t('shopping.selectPositionGuide', { count: purchasedItems?.length ?? 0 })}</Text>
+          <Text style={styles.guide}>{t('consumed.selectDescription', { name: result.record.name })}</Text>
           <View style={styles.scene} pointerEvents={isSaving ? 'none' : 'auto'} accessibilityElementsHidden={isSaving}
             importantForAccessibility={isSaving ? 'no-hide-descendants' : 'auto'}>
             <View style={styles.scene} pointerEvents={activeFocus ? 'none' : 'auto'} accessibilityElementsHidden={!!activeFocus}
@@ -214,15 +151,13 @@ export function IngredientPositionScreen({ navigation, route }: IngredientPositi
                 }} /> : null}
             </View>
           </View>
-          {!usesHeaderAction ? (
-            <View style={styles.footer}>
-              {position && area ? (
-                <Text style={styles.description}>{`${area.compartment} · ${area.name} · ${getPositionName(position, t)}`}</Text>
-              ) : null}
-              <PrimaryButton label={t('consumed.restoreHere')} icon="restore"
-                disabled={!canConfirm} loading={isSaving} onPress={confirmPosition} />
-            </View>
-          ) : null}
+          <View style={styles.footer}>
+            {position && area ? (
+              <Text style={styles.description}>{`${area.compartment} · ${area.name} · ${getPositionName(position, t)}`}</Text>
+            ) : null}
+            <PrimaryButton label={t('consumed.restoreHere')} icon="restore"
+              disabled={!canConfirm} loading={isSaving} onPress={confirmPosition} />
+          </View>
         </>}
     </SafeAreaView>
   );
@@ -233,11 +168,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   ...getCompactHeaderStyles(mode),
   header: { ...getCompactHeaderStyles(mode).header, gap: 0 },
   title: { ...getCompactHeaderStyles(mode).title, flexShrink: 1 },
-  centeredTitle: { flex: 1, textAlign: 'center' },
   backButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, marginLeft: -spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  registerAction: { marginRight: -spacing.sm },
-  registerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT,
-    alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   scene: { flex: 1, minHeight: 0, overflow: 'hidden' },
   guide: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.textMuted, fontSize: 14, lineHeight: 22 },
   footer: { padding: spacing.md, gap: spacing.sm },

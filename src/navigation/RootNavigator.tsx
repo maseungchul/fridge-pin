@@ -9,10 +9,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainTabNavigator, type MainTabParamList } from '@/navigation/MainTabNavigator';
 import { RefrigeratorRegistrationScreen } from '@/screens/RefrigeratorRegistrationScreen';
 import { IngredientFormScreen } from '@/screens/IngredientFormScreen';
-import { IngredientPositionScreen } from '@/screens/IngredientPositionScreen';
+import { IngredientRestoreScreen } from '@/screens/IngredientRestoreScreen';
 import { IngredientSearchScreen } from '@/screens/IngredientSearchScreen';
 import { ShoppingFormScreen } from '@/screens/ShoppingFormScreen';
-import type { PurchasedShoppingItem, ShoppingItem } from '@/db/shoppingRepository';
+import type { ShoppingItem } from '@/db/shoppingRepository';
 import type { Ingredient, IngredientDraft } from '@/features/ingredient/model/ingredient';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
@@ -27,8 +27,6 @@ export type RootStackParamList = {
   };
   IngredientRestore: { id: string; consumedAt: string };
   IngredientSearch: undefined;
-  IngredientAssign: { ids: string[] };
-  ShoppingIngredientRegistration: { items: PurchasedShoppingItem[] };
   ShoppingForm: { item: ShoppingItem } | undefined;
 };
 
@@ -85,9 +83,7 @@ export function RootNavigator() {
           props.navigation.popTo('MainTabs', { screen: 'Home' });
         }} />}
       </Stack.Screen>
-      <Stack.Screen name="IngredientRestore" component={IngredientPositionScreen} />
-      <Stack.Screen name="IngredientAssign" component={IngredientPositionScreen} />
-      <Stack.Screen name="ShoppingIngredientRegistration" component={IngredientPositionScreen} />
+      <Stack.Screen name="IngredientRestore" component={IngredientRestoreScreen} />
       <Stack.Screen name="ShoppingForm" component={ShoppingFormScreen} options={{
         presentation: 'transparentModal', animation: 'none', gestureEnabled: false,
         contentStyle: { backgroundColor: 'transparent' },

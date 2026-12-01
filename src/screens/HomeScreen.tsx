@@ -32,7 +32,7 @@ import type { Refrigerator } from '@/features/fridge/model/fridgeLayout';
 import { IngredientListSheet } from '@/features/ingredient/components/IngredientListSheet';
 import { ConsumedIngredientsScreen } from '@/screens/ConsumedIngredientsScreen';
 import { IngredientMoveQueueSheet } from '@/features/ingredient/components/IngredientMoveQueueSheet';
-import type { Ingredient, IngredientDraft } from '@/features/ingredient/model/ingredient';
+import type { Ingredient, IngredientDraft, IngredientImportRequest } from '@/features/ingredient/model/ingredient';
 import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueueProvider';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import type { MainTabParamList } from '@/navigation/MainTabNavigator';
@@ -49,6 +49,8 @@ type HomeScreenProps = CompositeScreenProps<
   clearDeletedRefrigeratorRef?: RefObject<(() => void) | null>;
   takeIngredientFormResult: () => Ingredient | null;
   takeIngredientSearchResult?: () => string | null;
+  importRequest: IngredientImportRequest | null;
+  onImportRequestChange: (request: IngredientImportRequest | null) => void;
 };
 
 const EMPTY_PREVIEW_ROWS = [{ id: 'top', doorCount: 1 }, { id: 'bottom', doorCount: 1 }];
@@ -69,7 +71,7 @@ const homeToolbarIcons = {
 };
 
 export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngredientFormResult, takeIngredientSearchResult,
-  clearDeletedRefrigeratorRef }: HomeScreenProps) {
+  clearDeletedRefrigeratorRef, importRequest, onImportRequestChange }: HomeScreenProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -104,7 +106,6 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const [hasUnseenConsumed, setHasUnseenConsumed] = useState<boolean | null>(null);
   const consumedBadgeWrite = useRef(Promise.resolve());
   const [openLocationList, setOpenLocationList] = useState<'queue' | 'unassigned' | null>(null);
-  const returnToUnassignedList = useRef(false);
   const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
   const [isToolbarChanging, setIsToolbarChanging] = useState(false);
   const [toolbarWidth, setToolbarWidth] = useState(0);
@@ -162,7 +163,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     setIngredientListIndex(0);
     setSelectedSlot(null);
     setSelectedAreaId(null);
-  }, [setSelectedAreaId]);
+    onImportRequestChange(null);
+  }, [onImportRequestChange, setSelectedAreaId]);
 
   const loadRefrigerator = useCallback(() => runLoad(async isCurrent => {
     resetFocus();
@@ -179,10 +181,6 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
         setRefrigerator(result);
         setIngredients(storedIngredients);
         setUnassignedIngredients(unassigned);
-        if (returnToUnassignedList.current) {
-          returnToUnassignedList.current = false;
-          if (unassigned.length) setOpenLocationList('unassigned');
-        }
         // 검색 화면에서 돌아오면 새로 조회한 재료의 현재 위치를 사용한다.
         const searchedId = takeIngredientSearchResult?.();
         if (searchedId && result) {
@@ -225,8 +223,9 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
       setSelectedSlot(null); setIsIngredientListOpen(false); setIsLegendOpen(false);
       setSearchPosition(null); setMarkedPositionId(null);
       setOpenLocationList(null);
+      onImportRequestChange(null);
     };
-  }, [cancelLoad, loadRefrigerator, resetFocus, takeIngredientFormResult]));
+  }, [cancelLoad, loadRefrigerator, onImportRequestChange, resetFocus, takeIngredientFormResult]));
 
   // 자정과 앱 복귀 때 날짜를 갱신해 도면을 다시 열지 않아도 배지의 기한 분류를 맞춘다.
   useEffect(() => {
@@ -328,6 +327,18 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                     </FeedbackPressable>
                   </View> : null}
                 </View>
+                {refrigerator && importRequest ? (
+                  <View style={styles.importGuide}>
+                    <Text style={styles.importGuideText} accessibilityLiveRegion="polite">
+                      {t('ingredient.importChoosePosition', { count: importRequest.ids.length })}
+                    </Text>
+                    <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                      onPress={() => onImportRequestChange(null)} style={styles.headerIconButton}>
+                      <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 20, height: 20 }}
+                        contentFit="contain" tintColor={colors.text} accessible={false} />
+                    </FeedbackPressable>
+                  </View>
+                ) : null}
                 {refrigerator ? <View style={styles.diagram}>
                   <View style={StyleSheet.absoluteFill}>
                     <FridgeInteriorMap draft={refrigerator} ingredients={ingredients} now={badgeDate} selectedAreaId={selectedAreaId ?? undefined}
@@ -478,16 +489,14 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
           onClose={() => setOpenLocationList(null)} /> : null}
         {openLocationList === 'unassigned' ? <IngredientMoveQueueSheet ingredients={unassignedIngredients}
           onClose={() => setOpenLocationList(null)}
-          onAssign={ids => {
-            returnToUnassignedList.current = true;
-            navigation.navigate('IngredientAssign', { ids });
-          }}
+          onAssign={ids => onImportRequestChange({ source: 'unassigned', ids })}
           onDelete={async ids => {
             await deleteUnassignedIngredients(db, ids);
             setUnassignedIngredients(current => current.filter(item => !ids.includes(item.id)));
           }} /> : null}
         {isIngredientListOpen && focusPhase === 'open' && selectedPosition && layout ? (
           <IngredientListSheet key={selectedPosition.id} position={selectedPosition} layout={layout} allIngredients={ingredients}
+            unassignedIngredients={unassignedIngredients} initialImport={importRequest}
             storageMode={refrigerator?.rows.flatMap(row => row.compartments).find(body => body.id === selectedPosition.areaId || body.doorIds.includes(selectedPosition.areaId))?.storageMode}
             initialIndex={ingredientListIndex} onIndexChange={setIngredientListIndex}
             isFormOpen={isIngredientFormOpen} formResultVersion={ingredientFormResultVersion}
@@ -505,6 +514,11 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
             onDeleted={ingredientId => setIngredients(current => current.filter(item => item.id !== ingredientId))}
             onConsumed={markConsumedAsUnseen}
             onMoved={moved => setIngredients(current => current.map(item => moved.find(ingredient => ingredient.id === item.id) ?? item))}
+            onAssigned={assigned => {
+              const ids = new Set(assigned.map(item => item.id));
+              setUnassignedIngredients(current => current.filter(item => !ids.has(item.id)));
+              setIngredients(current => [...current, ...assigned]);
+            }}
             onRegistered={registered => setIngredients(current => [...current, ...registered])}
             onClose={closeIngredientList} />
         ) : null}
@@ -576,6 +590,9 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   },
   headerText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   title: { ...getHeaderStyles(mode).title },
+  importGuide: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md,
+    paddingRight: spacing.xs, backgroundColor: colors.chilledBackground },
+  importGuideText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
   refrigeratorName: { flex: 1, color: colors.textMuted, fontSize: 14, lineHeight: 20, includeFontPadding: false },
   headerActions: { flexDirection: 'row', marginRight: -(FRIDGE_HEADER_BUTTON_SIZE - 24) / 2 },
   headerIconButton: {

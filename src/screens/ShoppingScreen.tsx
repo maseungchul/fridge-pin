@@ -1,6 +1,6 @@
 /**
  * @file
- * 장보기 목록과 장본리스트를 관리하고 선택한 구매 완료 품목을 보관 위치 선택 화면에 전달한다.
+ * 장보기 목록을 관리하고, 등록할 구매 완료 품목을 홈 도면의 가져오기 패널로 전달한다.
  */
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -16,8 +16,8 @@ import { EmptyListState } from '@/components/EmptyListState';
 import { IconChipTabs } from '@/components/IconChipTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { deleteShoppingItems, getShoppingItems, setShoppingItemsPurchased } from '@/db/shoppingRepository';
-import type { PurchasedShoppingItem } from '@/db/shoppingRepository';
 import { ShoppingItemRow } from '@/features/shopping/components/ShoppingItemRow';
+import type { IngredientImportRequest } from '@/features/ingredient/model/ingredient';
 import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { spacing, createThemedStyles } from '@/theme/tokens';
@@ -38,7 +38,10 @@ export interface ShoppingSelectionActions {
 type ShoppingScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Shopping'>,
   NativeStackScreenProps<RootStackParamList>
-> & { onSelectionModeChange: (actions: ShoppingSelectionActions | null) => void };
+> & {
+  onSelectionModeChange: (actions: ShoppingSelectionActions | null) => void;
+  onRequestIngredientImport: (request: IngredientImportRequest) => void;
+};
 
 const shoppingTabs = [
   { id: 'planned', label: 'shopping.plannedTab' },
@@ -47,7 +50,7 @@ const shoppingTabs = [
 
 type ShoppingTab = (typeof shoppingTabs)[number]['id'];
 
-export function ShoppingScreen({ navigation, onSelectionModeChange }: ShoppingScreenProps) {
+export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIngredientImport }: ShoppingScreenProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -128,12 +131,12 @@ export function ShoppingScreen({ navigation, onSelectionModeChange }: ShoppingSc
 
   const openRegistration = useCallback(() => {
     if (processing.current || openingRegistration.current || isLoading || hasLoadError) return;
-    const items = allItems.filter((item): item is PurchasedShoppingItem =>
-      item.purchasedAt !== null && selectedIds.includes(item.id));
-    if (items.length === 0) return;
+    const ids = allItems.filter(item => item.purchasedAt !== null && selectedIds.includes(item.id)).map(item => item.id);
+    if (ids.length === 0) return;
     openingRegistration.current = true;
-    navigation.navigate('ShoppingIngredientRegistration', { items });
-  }, [allItems, hasLoadError, isLoading, navigation, selectedIds]);
+    onRequestIngredientImport({ source: 'purchased', ids });
+    navigation.navigate('Home');
+  }, [allItems, hasLoadError, isLoading, navigation, onRequestIngredientImport, selectedIds]);
 
   useLayoutEffect(() => {
     onSelectionModeChange(isSelecting ? {

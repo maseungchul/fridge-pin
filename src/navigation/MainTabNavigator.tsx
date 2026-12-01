@@ -19,7 +19,7 @@ import { MoreStackNavigator } from '@/navigation/MoreStackNavigator';
 import { spacing, createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
-import type { Ingredient } from '@/features/ingredient/model/ingredient';
+import type { Ingredient, IngredientImportRequest } from '@/features/ingredient/model/ingredient';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -87,6 +87,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   };
   const [isTabInteractionBlocked, setIsTabInteractionBlocked] = useState(false);
   const [shoppingAction, setShoppingAction] = useState<ShoppingSelectionActions | null>(null);
+  const [importRequest, setImportRequest] = useState<IngredientImportRequest | null>(null);
   const [pressedTab, setPressedTab] = useState<keyof MainTabParamList | null>(null);
   const clearDeletedRefrigerator = useRef<(() => void) | null>(null);
   const [isDeleteTransition, setIsDeleteTransition] = useState(false);
@@ -184,10 +185,11 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       <Tab.Screen name="Home">
         {props => <HomeScreen {...props} onTabInteractionBlockedChange={handleTabInteractionBlockedChange}
           clearDeletedRefrigeratorRef={clearDeletedRefrigerator}
-          takeIngredientFormResult={takeIngredientFormResult} takeIngredientSearchResult={takeIngredientSearchResult} />}
+          takeIngredientFormResult={takeIngredientFormResult} takeIngredientSearchResult={takeIngredientSearchResult}
+          importRequest={importRequest} onImportRequestChange={setImportRequest} />}
       </Tab.Screen>
       <Tab.Screen name="Shopping">
-        {props => <ShoppingScreen {...props} onSelectionModeChange={handleShoppingSelectionChange} />}
+        {props => <ShoppingScreen {...props} onSelectionModeChange={handleShoppingSelectionChange} onRequestIngredientImport={setImportRequest} />}
       </Tab.Screen>
       {/* 검색은 별도 화면으로 열어 현재 탭의 선택 상태를 유지한다. */}
       <Tab.Screen name="Search" component={EmptySearchTab} listeners={{

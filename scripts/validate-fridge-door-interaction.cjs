@@ -1,7 +1,7 @@
 /**
  * @file
  * 재료 검색 결과가 홈의 보관 위치 또는 위치 미지정 목록으로 연결되는지 검증한다.
- * 일괄 입고의 위치 선택을 검증하며 도면 측정값과 전환 완료는 테스트에서 전달한다.
+ * 홈 도면에서 선택한 칸으로 재료를 가져오는 저장 경로도 검증한다.
  */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -34,8 +34,24 @@ function createFixture() {
   const slot = Object.assign(body.slots[0], { id: 'split-slot', drawerCount: 2 });
   const milk = { id: 'milk', name: '딸기우유', quantity: '1개', slotId: slot.id, drawerNumber: 1, expirationDate: null };
   const unassigned = { ...milk, id: 'unassigned', name: '두유' };
+  const purchasedItems = ['우유', '달걀'].map((name, index) => ({
+    id: String(index), name, quantity: '1개', memo: null, purchasedAt: '2026-11-26T00:00:00.000Z',
+  }));
+  const db = { async getAllAsync() { return purchasedItems; } };
+  const moveQueue = { ingredientIds: [], retain() {}, remove(id) {
+    this.ingredientIds = this.ingredientIds.filter(item => item !== id);
+  } };
+  const ingredientsDb = {
+    async getIngredients() { return [milk]; },
+    async getUnassignedIngredients() { return [unassigned]; },
+    async getIngredientsByPosition() { return []; },
+    async moveIngredients() { throw new Error('기대하지 않은 이동'); },
+    async assignIngredients() { throw new Error('기대하지 않은 위치 지정'); },
+    async getConsumedIngredient() { return null; },
+    async restoreConsumedIngredient() { throw new Error('기대하지 않은 복구'); },
+  };
+  const alerts = [];
   const subscription = { remove() {} };
-  const keepQueue = () => {};
   const load = createSourceLoader({
     react: hooks,
     'react-native': {
@@ -43,17 +59,19 @@ function createFixture() {
       ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
       Animated: {
         View: 'Animated.View', ScrollView: 'Animated.ScrollView',
-        timing() {}, sequence() {}, loop: () => ({ start() {}, stop() {} }),
+        timing: () => ({ start: onEnd => onEnd?.({ finished: true }), stop() {} }),
       },
       useAnimatedValue: initial => hooks.useState(() => ({ value: initial,
         setValue(value) { this.value = value; }, interpolate: value => value,
       }))[0],
       StyleSheet: { create: styles => styles, hairlineWidth: 1, absoluteFill: {} },
       AppState: { addEventListener: () => subscription }, BackHandler: { addEventListener: () => subscription },
+      Alert: { alert: (...args) => alerts.push(args) },
       Platform: { OS: 'android' }, Keyboard: { dismiss() {} },
       useWindowDimensions: () => ({ ...viewport, fontScale: 1 }),
     },
     '@expo/ui/community/masked-view': { MaskedView: 'MaskedView' },
+    '@gorhom/bottom-sheet': { BottomSheetFlatList: 'BottomSheetFlatList', BottomSheetSectionList: 'BottomSheetSectionList' },
     '@react-native-vector-icons/material-design-icons': { MaterialDesignIcons: 'Icon' },
     '@react-navigation/native': {
       useFocusEffect: effect => hooks.useEffect(effect, [effect]), usePreventRemove() {},
@@ -63,13 +81,10 @@ function createFixture() {
     },
     expo: {},
     'expo-image': { Image: 'Image' },
-    'expo-sqlite': { useSQLiteContext: () => null },
+    'expo-sqlite': { useSQLiteContext: () => db },
     'expo-sqlite/kv-store': { async getItemAsync() { return null; } },
     '@/db/refrigeratorRepository': { async getRefrigerator() { return refrigerator; } },
-    '@/db/ingredientRepository': {
-      async getIngredients() { return [milk]; },
-      async getUnassignedIngredients() { return [unassigned]; },
-    },
+    '@/db/ingredientRepository': ingredientsDb,
     '@/db/ingredientTagRepository': { async getSearchableIngredientTags() {
       return [{ id: 'tag', name: '아침', ingredientId: milk.id }];
     } },
@@ -80,19 +95,26 @@ function createFixture() {
     '@/components/Toast': { Toast: 'Toast' },
     '@/components/ToastProvider': { useToast: () => () => {} },
     '@/features/fridge/components/FridgeIngredientLegend': { FridgeIngredientLegend: 'FridgeIngredientLegend' },
-    '@/features/ingredient/components/IngredientListSheet': { IngredientListSheet: 'IngredientListSheet' },
+    '@/features/ingredient/components/BottomSheet': { BottomSheet: 'BottomSheet' },
     '@/features/ingredient/components/IngredientMoveQueueSheet': { IngredientMoveQueueSheet: 'IngredientMoveQueueSheet' },
-    '@/features/ingredient/IngredientMoveQueueProvider': { useIngredientMoveQueue: () => ({ ingredientIds: [], retain: keepQueue }) },
+    '@/features/ingredient/IngredientMoveQueueProvider': { useIngredientMoveQueue: () => moveQueue },
     '@/screens/ConsumedIngredientsScreen': { ConsumedIngredientsScreen: 'ConsumedIngredientsScreen' },
   });
 
   const { HomeScreen } = load('src/screens/HomeScreen');
   const { IngredientSearchScreen } = load('src/screens/IngredientSearchScreen');
-  const { IngredientPositionScreen } = load('src/screens/IngredientPositionScreen');
+  const { IngredientRestoreScreen } = load('src/screens/IngredientRestoreScreen');
+  const { ShoppingScreen } = load('src/screens/ShoppingScreen');
+  const { IconChipTabs } = load('src/components/IconChipTabs');
+  const { SelectionToolbarButton } = load('src/components/SelectionToolbar');
+  const { IngredientListSheet } = load('src/features/ingredient/components/IngredientListSheet');
+  const { IngredientMoveQueueList } = load('src/features/ingredient/components/IngredientMoveQueueList');
+  const { PurchasedItemPicker } = load('src/features/shopping/components/PurchasedItemPicker');
   const { FridgeFocusView, FridgeInteriorMap, getFridgeFocusGeometry } = load('src/features/fridge/components/FridgeInteriorMap');
   const shopping = load('src/db/shoppingRepository');
-  return { body, slot, milk, unassigned, mount, HomeScreen, IngredientSearchScreen,
-    IngredientPositionScreen, FridgeFocusView, FridgeInteriorMap, getFridgeFocusGeometry, shopping };
+  return { body, slot, milk, unassigned, purchasedItems, moveQueue, ingredientsDb, alerts, mount, HomeScreen, IngredientSearchScreen, IngredientRestoreScreen,
+    ShoppingScreen, IconChipTabs, SelectionToolbarButton, IngredientListSheet, IngredientMoveQueueList, PurchasedItemPicker,
+    FridgeFocusView, FridgeInteriorMap, getFridgeFocusGeometry, shopping };
 }
 
 test('양문형의 한 칸 본체는 넓게 표시하고 도어포켓은 가로로 스크롤할 수 있다', () => {
@@ -164,11 +186,14 @@ async function selectSearchResult(t, fixture, query, expectedResult) {
   return events[0];
 }
 
-async function openHome(t, fixture, ingredientId) {
+async function openHome(t, fixture, ingredientId, props = {}) {
   const home = fixture.mount(t, fixture.HomeScreen, {
     navigation: {},
     takeIngredientFormResult: () => null,
     takeIngredientSearchResult: () => ingredientId,
+    importRequest: null,
+    onImportRequestChange() {},
+    ...props,
   });
   await waitForLoad();
   home.render();
@@ -207,27 +232,15 @@ test('태그 검색에서 선택한 재료의 최신 좌우 위치를 홈에서 
 test('이름 검색에서 위치 미지정 재료를 선택하면 홈에서 재배치할 목록을 연다', async t => {
   const fixture = createFixture();
   const id = await selectSearchResult(t, fixture, ' 두유 ', fixture.unassigned);
-  const home = await openHome(t, fixture, id);
+  const onImportRequestChange = t.mock.fn();
+  const home = await openHome(t, fixture, id, { onImportRequestChange });
   const sheet = find(home.tree, byType('IngredientMoveQueueSheet')).props;
   assert.deepEqual(sheet.ingredients.map(item => item.id), [id]);
-  assert.equal(typeof sheet.onAssign, 'function');
+  sheet.onAssign([id]);
+  assert.deepEqual(onImportRequestChange.mock.calls[0].arguments, [{ source: 'unassigned', ids: [id] }]);
 });
 
-test('구매한 품목을 선택한 분할 칸에 한 번만 일괄 등록한다', async t => {
-  const fixture = createFixture();
-  const register = t.mock.method(fixture.shopping, 'registerPurchasedIngredients', async () => []);
-  const items = ['우유', '달걀'].map((name, index) => ({
-    id: String(index), name, quantity: '1개', memo: null, purchasedAt: '2026-11-26T00:00:00.000Z',
-  }));
-  const goBack = t.mock.fn();
-  const screen = fixture.mount(t, fixture.IngredientPositionScreen, {
-    route: { params: { items } }, navigation: { goBack },
-  });
-  await waitForLoad();
-  const button = () => find(screen.render(), node =>
-    node.props.accessibilityLabel === defaultTranslate('shopping.registerHere', { count: items.length })).props;
-  assert.equal(button().disabled, true);
-
+function selectSlot(fixture, screen, direction) {
   const view = find(screen.tree, node => node.type === 'View' && node.props.ref && node.props.onLayout);
   view.props.ref.current = measure(viewport);
   find(screen.tree, byType(fixture.FridgeInteriorMap)).props.onFocus({
@@ -235,14 +248,111 @@ test('구매한 품목을 선택한 분할 칸에 한 번만 일괄 등록한다
   });
   const focus = () => find(screen.render(), byType(fixture.FridgeFocusView)).props;
   focus().onPhaseChange('open');
-  focus().onSelectSlot(fixture.body.id, 0, fixture.slot.id + '-left');
+  focus().onSelectSlot(fixture.body.id, 0, `${fixture.slot.id}-${direction}`);
+}
 
-  const { disabled, onPress } = button();
+function openSlot(t, fixture, home, direction = 'right') {
+  selectSlot(fixture, home, direction);
+  return fixture.mount(t, fixture.IngredientListSheet, find(home.render(), byType(fixture.IngredientListSheet)).props);
+}
+
+function importAction(fixture, sheet) {
+  return find(sheet.render(), node => node.type === fixture.SelectionToolbarButton
+    && node.props.label === defaultTranslate('ingredient.importHere')).props;
+}
+
+test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 번만 등록한다', async t => {
+  const fixture = createFixture();
+  const register = t.mock.method(fixture.shopping, 'registerPurchasedIngredients', async () => []);
+  const navigate = t.mock.fn();
+  const onRequestIngredientImport = t.mock.fn();
+  let shoppingActions;
+  const shopping = fixture.mount(t, fixture.ShoppingScreen, {
+    navigation: { navigate, addListener() {} }, onRequestIngredientImport,
+    onSelectionModeChange: actions => { shoppingActions = actions; },
+  });
+  await waitForLoad();
+  find(shopping.render(), byType(fixture.IconChipTabs)).props.onChange('purchased');
+  const select = key => find(shopping.render(), node => node.props.accessibilityLabel === defaultTranslate(key)).props.onPress();
+  select('ingredient.select');
+  select('ingredient.selectAll');
+  shopping.render();
+  shoppingActions.onRegister();
+  assert.deepEqual(navigate.mock.calls[0].arguments, ['Home']);
+
+  const importRequest = onRequestIngredientImport.mock.calls[0].arguments[0];
+  const home = await openHome(t, fixture, undefined, { importRequest });
+  const sheet = openSlot(t, fixture, home, 'left');
+  await waitForLoad();
+  const picker = find(sheet.render(), byType(fixture.PurchasedItemPicker)).props;
+  assert.deepEqual(picker.selectedIds, fixture.purchasedItems.map(item => item.id));
+  picker.onToggle(fixture.purchasedItems[1].id);
+  const { disabled, onPress } = importAction(fixture, sheet);
   assert.equal(disabled, false);
   await Promise.all([onPress(), onPress()]);
   assert.equal(register.mock.callCount(), 1);
   const [, registrations, position] = register.mock.calls[0].arguments;
-  assert.deepEqual(registrations.map(({ item }) => item.id), items.map(item => item.id));
+  assert.deepEqual(registrations.map(({ item }) => item.id), [fixture.purchasedItems[0].id]);
   assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 1 });
+  assert.equal(find(sheet.render().props.header, node =>
+    node.props.accessibilityLabel === defaultTranslate('ingredient.import')).props.disabled, false);
+});
+
+test('한 칸으로 가져올 이동 대기·위치 미지정 재료를 각각 선택해 저장한다', async t => {
+  const fixture = createFixture();
+  const otherQueued = { ...fixture.milk, id: 'other-queued' };
+  const otherUnassigned = { ...fixture.unassigned, id: 'other-unassigned' };
+  fixture.moveQueue.ingredientIds = [fixture.milk.id, otherQueued.id];
+  t.mock.method(fixture.ingredientsDb, 'getIngredients', async () => [fixture.milk, otherQueued]);
+  t.mock.method(fixture.ingredientsDb, 'getUnassignedIngredients', async () => [fixture.unassigned, otherUnassigned]);
+  const move = t.mock.method(fixture.ingredientsDb, 'moveIngredients', async (_db, items, position) =>
+    items.map(item => ({ ...item, ...position })));
+  const assign = t.mock.method(fixture.ingredientsDb, 'assignIngredients', async () => {});
+  const home = await openHome(t, fixture);
+  const sheet = openSlot(t, fixture, home);
+  const openImport = () => find(sheet.render().props.header, node =>
+    node.props.accessibilityLabel === defaultTranslate('ingredient.import')).props.onPress();
+  const selectImportItem = id => find(sheet.render(), byType(fixture.IngredientMoveQueueList)).props.selection.toggleItem(id);
+
+  openImport();
+  assert.equal(importAction(fixture, sheet).disabled, true);
+  selectImportItem(fixture.milk.id);
+  await importAction(fixture, sheet).onPress();
+  const [, movedItems, movePosition] = move.mock.calls[0].arguments;
+  assert.deepEqual(movedItems.map(item => item.id), [fixture.milk.id]);
+  assert.deepEqual(fixture.moveQueue.ingredientIds, [otherQueued.id]);
+  assert.deepEqual(movePosition, { slotId: fixture.slot.id, drawerNumber: 2 });
+
+  openImport();
+  find(sheet.render(), byType(fixture.IconChipTabs)).props.onChange('unassigned');
+  selectImportItem(fixture.unassigned.id);
+  await importAction(fixture, sheet).onPress();
+  const [, assignedIds, assignPosition] = assign.mock.calls[0].arguments;
+  assert.deepEqual(assignedIds, [fixture.unassigned.id]);
+  assert.deepEqual(assignPosition, movePosition);
+  const updated = find(home.render(), byType(fixture.IngredientListSheet)).props;
+  assert.deepEqual(updated.unassignedIngredients.map(item => item.id), [otherUnassigned.id]);
+  assert.equal(updated.allIngredients.find(item => item.id === fixture.unassigned.id).drawerNumber, 2);
+});
+
+test('소비 완료 재료의 새 위치 복구는 별도 화면에서 계속 처리한다', async t => {
+  const fixture = createFixture();
+  const record = { ...fixture.milk, consumedAt: '2026-11-26T00:00:00.000Z' };
+  t.mock.method(fixture.ingredientsDb, 'getConsumedIngredient', async () => record);
+  const restore = t.mock.method(fixture.ingredientsDb, 'restoreConsumedIngredient', async () => record);
+  const goBack = t.mock.fn();
+  const screen = fixture.mount(t, fixture.IngredientRestoreScreen, {
+    route: { params: { id: record.id, consumedAt: record.consumedAt } }, navigation: { goBack },
+  });
+  await waitForLoad();
+  const button = () => find(screen.render(), node => node.props.label === defaultTranslate('consumed.restoreHere')).props;
+  assert.equal(button().disabled, true);
+  selectSlot(fixture, screen, 'right');
+  assert.equal(button().disabled, false);
+  await button().onPress();
+  const [, restoredRecord, position] = restore.mock.calls[0].arguments;
+  assert.equal(restoredRecord.id, record.id);
+  assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 2 });
+  fixture.alerts[0][2][0].onPress();
   assert.equal(goBack.mock.callCount(), 1);
 });

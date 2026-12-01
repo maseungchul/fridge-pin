@@ -1,7 +1,7 @@
 /**
  * @file
- * 선택한 위치의 재료, 임시이동목록, 구매 완료 품목 선택을 공통 바텀 시트에 표시한다.
- * 재료의 삭제·소비 완료·일괄 이동·일괄 등록 결과로 홈 배지를 갱신한다.
+ * 선택한 칸의 재료 목록과 그 칸으로 가져올 수 있는 항목을 같은 시트에 표시한다.
+ * 저장된 재료와 이동 결과를 홈 도면에 전달해 배지를 갱신한다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Keyboard, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from 'react-native';
@@ -12,21 +12,22 @@ import type { BottomSheetRef } from '@/features/ingredient/components/BottomShee
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
+import { IconChipTabs } from '@/components/IconChipTabs';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { EmptyListState } from '@/components/EmptyListState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useToast } from '@/components/ToastProvider';
 import { alertTitles } from '@/constants/alertTitles';
-import { consumeIngredients, deleteIngredients, getIngredientsByPosition, moveIngredients } from '@/db/ingredientRepository';
-import { getShoppingItems, registerPurchasedIngredients } from '@/db/shoppingRepository';
-import type { PurchasedIngredientRegistration, PurchasedShoppingItem } from '@/db/shoppingRepository';
+import { assignIngredients, consumeIngredients, deleteIngredients, getIngredientsByPosition, moveIngredients } from '@/db/ingredientRepository';
+import type { UnassignedIngredient } from '@/db/ingredientRepository';
+import { getShoppingItems, preparePurchasedIngredientRegistrations, registerPurchasedIngredients } from '@/db/shoppingRepository';
+import type { PurchasedShoppingItem } from '@/db/shoppingRepository';
 import type { FridgeLayout, SlotPosition, StorageMode } from '@/features/fridge/model/fridgeLayout';
-import type { Ingredient } from '@/features/ingredient/model/ingredient';
+import type { Ingredient, IngredientImportRequest } from '@/features/ingredient/model/ingredient';
 import { getIngredientExpirationStatus } from '@/features/ingredient/model/ingredient';
-import { IngredientMoveQueueHeader, IngredientMoveQueueList, useMoveQueueSelection } from '@/features/ingredient/components/IngredientMoveQueueList';
+import { getUnassignedIngredientSourcePath, IngredientMoveQueueList, useMoveQueueSelection } from '@/features/ingredient/components/IngredientMoveQueueList';
 import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueueProvider';
 import { PurchasedItemPicker } from '@/features/shopping/components/PurchasedItemPicker';
-import type { PurchasedSelectionAction } from '@/features/shopping/components/PurchasedItemPicker';
 import { spacing, createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { HEADER_CONTENT_HEIGHT, COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles } from '@/theme/headerStyles';
@@ -38,6 +39,8 @@ interface IngredientListSheetProps {
   storageMode?: StorageMode | null;
   layout: FridgeLayout;
   allIngredients: Ingredient[];
+  unassignedIngredients: UnassignedIngredient[];
+  initialImport?: IngredientImportRequest | null;
   onClose: () => void;
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
@@ -47,10 +50,21 @@ interface IngredientListSheetProps {
   onDeleted?: (ingredientId: string) => void;
   onConsumed?: () => void;
   onMoved?: (ingredients: Ingredient[]) => void;
+  onAssigned: (ingredients: Ingredient[]) => void;
   onRegistered: (ingredients: Ingredient[]) => void;
 }
 
-export function IngredientListSheet({ position, storageMode, layout, allIngredients = [], initialIndex, onIndexChange, onClose, onOpenForm, isFormOpen, formResultVersion, onDeleted, onConsumed, onMoved, onRegistered }: IngredientListSheetProps) {
+const importTabs = [
+  { id: 'queue', label: 'queue.pending' },
+  { id: 'unassigned', label: 'unassigned.label' },
+  { id: 'purchased', label: 'shopping.purchasedTab' },
+] as const;
+
+type ImportSource = (typeof importTabs)[number]['id'];
+
+export function IngredientListSheet({ position, storageMode, layout, allIngredients, unassignedIngredients, initialImport,
+  initialIndex, onIndexChange, onClose, onOpenForm, isFormOpen, formResultVersion, onDeleted, onConsumed, onMoved, onAssigned,
+  onRegistered }: IngredientListSheetProps) {
   const { mode, colors, ingredientBadgeColors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -58,31 +72,26 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
   const moveQueue = useIngredientMoveQueue();
-  const queueSelection = useMoveQueueSelection();
-  const { selectedIds: selectedQueueIds, setSelectedIds: setSelectedQueueIds } = queueSelection;
-  const isSelectingQueue = selectedQueueIds !== null;
-  const queuedIngredients = moveQueue.ingredientIds.flatMap(id => allIngredients.find(ingredient => ingredient.id === id) ?? []);
+  const importSelection = useMoveQueueSelection(initialImport?.ids ?? []);
+  const { selectedIds: importIds, setSelectedIds: setImportIds, toggleItem: toggleImportItem } = importSelection;
   const sheetRef = useRef<BottomSheetRef>(null);
   const formRequest = useRef<{ ingredient?: Ingredient } | null>(null);
   const deleting = useRef(false);
-  const moving = useRef(false);
   const importing = useRef(false);
   const transition = useRef<{ active: boolean; animation?: Animated.CompositeAnimation }>({ active: false });
-  const panelProgress = useAnimatedValue(0);
+  const panelProgress = useAnimatedValue(initialImport ? 1 : 0);
   const { width: windowWidth } = useWindowDimensions();
   const [pageWidth, setPageWidth] = useState(windowWidth);
   const [isChanging, setIsChanging] = useState(false);
-  const [isSecondaryOpen, setIsSecondaryOpen] = useState(false);
-  const [secondaryPage, setSecondaryPage] = useState<'queue' | 'purchased'>('queue');
-  const [purchasedSelection, setPurchasedSelection] = useState<PurchasedSelectionAction | null>(null);
+  const [isSecondaryOpen, setIsSecondaryOpen] = useState(!!initialImport);
+  const [importSource, setImportSource] = useState<ImportSource>(initialImport?.source ?? 'queue');
   const [purchasedItems, setPurchasedItems] = useState<PurchasedShoppingItem[] | null>();
   const [purchasedReloadCount, setPurchasedReloadCount] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isMoving, setIsMoving] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const isBusy = isFormOpen || isDeleting || isMoving || isImporting;
+  const isBusy = isFormOpen || isDeleting || isImporting;
   const [reloadCount, setReloadCount] = useState(0);
   const [result, setResult] = useState<{ requestKey: string; ingredients: Ingredient[]; error: 'ingredient.loadError' | null } | null>(null);
   const { slotId } = position;
@@ -94,10 +103,17 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   const isLoading = currentResult === null;
   const selectedIngredients = ingredients.filter(item => selectedIds.includes(item.id));
   const allSelected = ingredients.length > 0 && selectedIngredients.length === ingredients.length;
-  const canMove = queuedIngredients.some(ingredient => ingredient.slotId !== slotId || ingredient.drawerNumber !== drawerNumber)
-    && !isLoading && error === null;
+  const queuedIngredients = moveQueue.ingredientIds.flatMap(id => {
+    const item = allIngredients.find(ingredient => ingredient.id === id);
+    return item && (item.slotId !== slotId || item.drawerNumber !== drawerNumber) ? [item] : [];
+  });
+  const importItems = importSource === 'queue' ? queuedIngredients
+    : importSource === 'unassigned' ? unassignedIngredients : purchasedItems ?? [];
+  const importTargets = importItems.filter(item => importIds?.includes(item.id));
+  const allImportItemsSelected = importItems.length > 0 && importTargets.length === importItems.length;
 
   useEffect(() => {
+    if (!isSecondaryOpen || importSource !== 'purchased') return;
     let active = true;
     void getShoppingItems(db).then(items => {
       if (active) setPurchasedItems(items.filter((item): item is PurchasedShoppingItem => item.purchasedAt !== null));
@@ -105,7 +121,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
       if (active) setPurchasedItems(null);
     });
     return () => { active = false; };
-  }, [db, purchasedReloadCount]);
+  }, [db, importSource, isSecondaryOpen, purchasedReloadCount]);
 
   useEffect(() => {
     let active = true;
@@ -136,13 +152,11 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }, []);
 
   // 제목·버튼·본문을 함께 전환하고 완료 전까지 연속 조작을 막는다.
-  const changePanel = useCallback((nextPage: 'list' | 'queue' | 'purchased') => {
-    const showSecondary = nextPage !== 'list';
+  const changePanel = useCallback((showSecondary: boolean) => {
     if (transition.current.active || showSecondary === isSecondaryOpen) return;
     Keyboard.dismiss();
     transition.current.active = true;
     setIsChanging(true);
-    if (nextPage !== 'list') setSecondaryPage(nextPage);
     setIsSecondaryOpen(showSecondary);
     const target = showSecondary ? 1 : 0;
     const animation = Animated.timing(panelProgress, { toValue: target, duration: 240, useNativeDriver: true });
@@ -156,37 +170,33 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }, [isSecondaryOpen, panelProgress]);
 
   function openForm(ingredient?: Ingredient) {
-    if (formRequest.current || deleting.current || moving.current || transition.current.active || isSecondaryOpen || isSelecting || isLoading || error !== null) return;
+    if (formRequest.current || deleting.current || importing.current || transition.current.active || isSecondaryOpen || isSelecting || isLoading || error !== null) return;
     formRequest.current = { ingredient };
     onOpenForm(ingredient);
   }
 
   function closeSheet() {
-    if (formRequest.current || deleting.current || moving.current || importing.current || transition.current.active) return;
+    if (formRequest.current || deleting.current || importing.current || transition.current.active) return;
     Keyboard.dismiss();
     sheetRef.current?.close();
   }
 
   const returnToList = useCallback(() => {
-    if (formRequest.current || deleting.current || moving.current || importing.current || transition.current.active) return;
-    Keyboard.dismiss();
-    setSelectedQueueIds(null);
-    changePanel('list');
-    if (secondaryPage === 'purchased') setPurchasedReloadCount(count => count + 1);
-  }, [changePanel, secondaryPage, setSelectedQueueIds]);
+    if (formRequest.current || deleting.current || importing.current || transition.current.active) return;
+    changePanel(false);
+  }, [changePanel]);
 
   useEffect(() => {
     // 저장·전환 중에는 홈의 종료 동작을 막고, 하위 화면에서는 먼저 목록으로 돌아간다.
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (formRequest.current || deleting.current || moving.current || importing.current || transition.current.active) return true;
+      if (formRequest.current || deleting.current || importing.current || transition.current.active) return true;
       if (isSelecting) { setIsSelecting(false); setSelectedIds([]); return true; }
       if (!isSecondaryOpen) return false;
-      if (isSelectingQueue) { setSelectedQueueIds(null); return true; }
       returnToList();
       return true;
     });
     return () => subscription.remove();
-  }, [isSelecting, isSecondaryOpen, isSelectingQueue, returnToList, setSelectedQueueIds]);
+  }, [isSelecting, isSecondaryOpen, returnToList]);
 
   function requestRemoval(kind: 'delete' | 'consume') {
     if (!canChangeSelection() || !isSelecting || selectedIngredients.length === 0) return;
@@ -236,7 +246,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }
 
   function canChangeSelection() {
-    return !formRequest.current && !deleting.current && !moving.current && !transition.current.active
+    return !formRequest.current && !deleting.current && !importing.current && !transition.current.active
       && !isSecondaryOpen && !isLoading && error === null;
   }
 
@@ -260,56 +270,60 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
 
   }
 
-  function openSecondaryPanel(page: 'queue' | 'purchased') {
-    if (formRequest.current || deleting.current || moving.current || transition.current.active || isSecondaryOpen || isSelecting) return;
-
-    changePanel(page);
+  function openImportPanel() {
+    if (formRequest.current || deleting.current || importing.current || transition.current.active || isSecondaryOpen || isSelecting) return;
+    setImportIds([]);
+    if (importSource === 'purchased') setPurchasedItems(undefined);
+    changePanel(true);
   }
 
-  async function moveQueuedIngredients() {
-    if (formRequest.current || deleting.current || moving.current || transition.current.active || isSecondaryOpen || isSelecting || !canMove) return;
-    moving.current = true;
-    setIsMoving(true);
-
-    try {
-      const moved = await moveIngredients(db, queuedIngredients, { slotId, drawerNumber });
-      onMoved?.(moved);
-      moveQueue.clear();
-      setReloadCount(count => count + 1);
-      showToast(t('queue.moved', { count: moved.length }));
-    } catch {
-      Alert.alert(t(alertTitles.error), t('queue.moveError'), [{ text: t('common.ok') }]);
-    } finally {
-      moving.current = false;
-      setIsMoving(false);
-    }
+  function changeImportSource(source: ImportSource) {
+    if (source === importSource || importing.current || transition.current.active) return;
+    setImportIds([]);
+    if (source === 'purchased') setPurchasedItems(undefined);
+    setImportSource(source);
   }
 
-  const importPurchased = useCallback(async (registrations: readonly PurchasedIngredientRegistration[]) => {
+  function reloadPurchasedItems() {
+    setPurchasedItems(undefined);
+    setPurchasedReloadCount(count => count + 1);
+  }
+
+  async function importSelected() {
+    if (importing.current || transition.current.active || !isSecondaryOpen || importTargets.length === 0) return;
     importing.current = true;
     setIsImporting(true);
-    let registered: Ingredient[];
+    const destination: Pick<Ingredient, 'slotId' | 'drawerNumber'> = { slotId, drawerNumber };
+    const selected = new Set(importTargets.map(item => item.id));
     try {
-      registered = await registerPurchasedIngredients(db, registrations, { slotId, drawerNumber });
+      if (importSource === 'queue') {
+        const moved = await moveIngredients(db, queuedIngredients.filter(item => selected.has(item.id)), destination);
+        onMoved?.(moved);
+        for (const item of moved) moveQueue.remove(item.id);
+        showToast(t('queue.moved', { count: moved.length }));
+      } else if (importSource === 'unassigned') {
+        await assignIngredients(db, [...selected], destination);
+        const assigned = unassignedIngredients.filter(item => selected.has(item.id))
+          .map(({ id, name, quantity, memo, expirationDate }) => ({ id, name, quantity, memo, expirationDate, ...destination }));
+        onAssigned(assigned);
+        showToast(t('unassigned.assigned', { count: assigned.length }));
+      } else {
+        const registrations = preparePurchasedIngredientRegistrations(purchasedItems?.filter(item => selected.has(item.id)) ?? []);
+        const registered = await registerPurchasedIngredients(db, registrations, destination);
+        setPurchasedItems(current => current?.filter(item => !selected.has(item.id)) ?? current);
+        onRegistered(registered);
+        showToast(t('shopping.importRegistered', { count: registered.length }));
+      }
+      setReloadCount(count => count + 1);
+      changePanel(false);
+    } catch (error) {
+      const fallback = importSource === 'queue' ? 'queue.moveError'
+        : importSource === 'unassigned' ? 'unassigned.assignError' : 'ingredient.saveError';
+      Alert.alert(t(alertTitles.error), getErrorMessage(error, t, t(fallback)), [{ text: t('common.ok') }]);
+      if (importSource === 'purchased') reloadPurchasedItems();
     } finally {
       importing.current = false;
       setIsImporting(false);
-    }
-    const registeredIds = new Set(registrations.map(({ item }) => item.id));
-    setPurchasedItems(current => current?.filter(item => !registeredIds.has(item.id)) ?? current);
-    onRegistered(registered);
-    setReloadCount(count => count + 1);
-    returnToList();
-    showToast(t('shopping.importRegistered', { count: registered.length }));
-  }, [db, slotId, drawerNumber, onRegistered, returnToList, showToast, t]);
-
-  function openPurchasedPanel() {
-    if (purchasedItems?.length) {
-      openSecondaryPanel('purchased');
-    } else if (purchasedItems === null) {
-      setPurchasedItems(undefined);
-      setPurchasedReloadCount(count => count + 1);
-      Alert.alert(t(alertTitles.error), t('shopping.loadError'));
     }
   }
 
@@ -327,10 +341,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                   accessibilityElementsHidden={secondary !== isSecondaryOpen || isChanging}
                   importantForAccessibility={secondary === isSecondaryOpen && !isChanging ? 'auto' : 'no-hide-descendants'}>
                   {secondary === isSecondaryOpen || isChanging ? (
-                    secondary && secondaryPage === 'queue' ? (
-                      <IngredientMoveQueueHeader ingredients={queuedIngredients} selection={queueSelection}
-                        disabled={isBusy || isChanging} onBack={returnToList} />
-                    ) : <View style={styles.header}>
+                    <View style={styles.header}>
                       {secondary ? (
                         <View style={styles.headerActions}>
                           <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.back')}
@@ -338,14 +349,6 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             onPress={returnToList} style={[styles.headerIconButton, styles.headerLeftButton]}>
                             <Image source={require('../../../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
                           </FeedbackPressable>
-                          {secondaryPage === 'purchased' ? (
-                            <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
-                              disabled={isBusy || !purchasedSelection} interactionBlocked={isChanging}
-                              accessibilityState={{ disabled: isBusy || isChanging || !purchasedSelection, selected: purchasedSelection?.allSelected ?? false }}
-                              onPress={purchasedSelection?.toggle} style={styles.headerIconButton}>
-                              <Image source={require('../../../../assets/ingredient-select-all.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={purchasedSelection?.allSelected ? colors.chilled : colors.text} accessible={false} />
-                            </FeedbackPressable>
-                          ) : null}
                         </View>
                       ) : (
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
@@ -369,19 +372,18 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                       )}
                       <View style={[styles.heading, !secondary && !isSelecting && styles.headingWithActions]}>
                         <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                          style={styles.title}>{!secondary ? t('ingredient.list')
-                            : t('shopping.purchasedTab')}</Text>
+                          style={styles.title}>{t(secondary ? 'ingredient.import' : 'ingredient.list')}</Text>
                       </View>
                       {secondary ? (
-                        <View style={[styles.headerActions, styles.headerRightButton]}>
-                          <View style={styles.purchasedHeaderSpacer} />
-                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.register')}
-                            disabled={isBusy || !purchasedSelection?.register} interactionBlocked={isChanging}
-                            onPress={() => { if (!importing.current) purchasedSelection?.register?.(); }} style={styles.headerIconButton}>
-                            {isImporting ? <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.registering')} /> :
-                              <Image source={require('../../../../assets/ingredient-register.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />}
-                          </FeedbackPressable>
-                        </View>
+                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
+                          accessibilityState={{ selected: allImportItemsSelected, disabled: isBusy || isChanging || importItems.length === 0 }}
+                          disabled={isBusy || importItems.length === 0} interactionBlocked={isChanging}
+                          onPress={() => setImportIds(allImportItemsSelected ? [] : importItems.map(item => item.id))}
+                          style={[styles.headerIconButton, styles.headerRightButton]}>
+                          <Image source={require('../../../../assets/ingredient-select-all.svg')}
+                            style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
+                            tintColor={allImportItemsSelected ? colors.chilled : colors.text} accessible={false} />
+                        </FeedbackPressable>
                       ) : isSelecting ? (
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
                           disabled={isBusy} interactionBlocked={isChanging} onPress={toggleSelectionMode} style={[styles.headerIconButton, styles.headerRightButton]}>
@@ -391,10 +393,9 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                         </FeedbackPressable>
                       ) : (
                         <View style={styles.headerActions}>
-                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('shopping.importPurchased')}
-                            disabled={isBusy || purchasedItems === undefined || purchasedItems?.length === 0} interactionBlocked={isChanging}
-                            onPress={openPurchasedPanel} style={styles.headerIconButton}>
-                            <Image source={require('../../../../assets/ingredient-import-purchased.svg')}
+                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.import')}
+                            disabled={isBusy} interactionBlocked={isChanging} onPress={openImportPanel} style={styles.headerIconButton}>
+                            <Image source={require('../../../../assets/ingredient-import.svg')}
                               style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
                               contentFit="contain" tintColor={colors.text} accessible={false} />
                           </FeedbackPressable>
@@ -416,12 +417,11 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
         </View>
       }
       onClose={() => {
-        if (deleting.current || moving.current || importing.current || transition.current.active) return;
+        if (deleting.current || importing.current || transition.current.active) return;
         if (!formRequest.current) onClose();
       }}>
         <View style={styles.panel} onAccessibilityEscape={() => {
-          if (isSecondaryOpen && isSelectingQueue) setSelectedQueueIds(null);
-          else if (isSecondaryOpen) returnToList();
+          if (isSecondaryOpen) returnToList();
           else if (isSelecting) toggleSelectionMode();
           else closeSheet();
         }}>
@@ -439,32 +439,31 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                   importantForAccessibility={secondary === isSecondaryOpen && !isChanging ? 'auto' : 'no-hide-descendants'}>
                   {secondary === isSecondaryOpen || isChanging ? (
                     <>
-                      {!secondary && !isSelecting && queuedIngredients.length > 0 ? (
-                        <View style={styles.listToolbar}>
-                          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('queue.check', { count: queuedIngredients.length })}
-                            disabled={isBusy} interactionBlocked={isChanging} accessibilityState={{ disabled: isBusy || isChanging }}
-                            onPress={() => openSecondaryPanel('queue')} style={styles.toolbarChip}>
-                            <Image source={require('../../../../assets/home-toolbar-queue.svg')} style={{ width: 20, height: 20 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                            <Text style={styles.toolbarChipLabel}>{t('queue.title', { count: queuedIngredients.length })}</Text>
-                          </FeedbackPressable>
-                          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('queue.moveHere')}
-                            disabled={!canMove || isBusy} interactionBlocked={isChanging}
-                            accessibilityState={{ disabled: !canMove || isBusy || isChanging, busy: isMoving }}
-                            onPress={moveQueuedIngredients} style={styles.moveButton} feedback="chilled">
-                            {isMoving ? <ActivityIndicator color={colors.buttonText} accessibilityLabel={t('queue.moving')} />
-                              : <Image source={require('../../../../assets/icon-move-here.svg')} style={{ width: 20, height: 20 }} contentFit="contain" tintColor={colors.buttonText} accessible={false} />}
-                            <Text style={styles.moveLabel}>{t('queue.moveHereLabel')}</Text>
-                          </FeedbackPressable>
-                        </View>
+                      {secondary ? (
+                        <IconChipTabs tabs={importTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
+                          activeTab={importSource} onChange={changeImportSource} interactionBlocked={isBusy || isChanging}
+                          style={styles.importTabs} />
                       ) : null}
                       <View style={styles.pageContent}>
-                        {secondary ? secondaryPage === 'queue' ? (
-                          <IngredientMoveQueueList ingredients={queuedIngredients} layout={layout} disabled={isBusy || isChanging}
-                            selection={queueSelection} onRemove={ids => ids.forEach(moveQueue.remove)} />
-                        ) : purchasedItems ? (
-                          <PurchasedItemPicker disabled={isBusy || isChanging} items={purchasedItems} onRegister={importPurchased}
-                            onSelectionActionChange={setPurchasedSelection} />
-                        ) : null : isLoading ? (
+                        {secondary ? importSource !== 'purchased' ? (
+                          <IngredientMoveQueueList key={importSource} ingredients={importSource === 'queue' ? queuedIngredients : unassignedIngredients}
+                            layout={layout} disabled={isBusy || isChanging} selection={importSelection}
+                            getSourcePath={importSource === 'unassigned'
+                              ? id => getUnassignedIngredientSourcePath(unassignedIngredients.find(item => item.id === id), t) : undefined} />
+                        ) : purchasedItems === undefined ? (
+                          <View style={styles.feedback}>
+                            <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
+                          </View>
+                        ) : purchasedItems === null ? (
+                          <View style={styles.feedback}>
+                            <Text accessibilityRole="alert" style={styles.error}>{t('shopping.loadError')}</Text>
+                            <PrimaryButton label={t('common.retry')} onPress={reloadPurchasedItems}
+                              variant="secondary" style={styles.retryButton} />
+                          </View>
+                        ) : (
+                          <PurchasedItemPicker disabled={isBusy || isChanging} items={purchasedItems} selectedIds={importIds ?? []}
+                            onToggle={toggleImportItem} />
+                        ) : isLoading ? (
                           <View style={styles.feedback}>
                             <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
                           </View>
@@ -515,7 +514,13 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                             }} />
                         )}
                       </View>
-                      {!secondary && isSelecting ? (
+                      {secondary ? (
+                        <SelectionToolbar compact>
+                          <SelectionToolbarButton icon="checkbox-marked-circle-plus-outline"
+                            label={t(isImporting ? 'ingredient.importing' : 'ingredient.importHere')}
+                            disabled={isBusy || importTargets.length === 0} interactionBlocked={isChanging} onPress={importSelected} />
+                        </SelectionToolbar>
+                      ) : isSelecting ? (
                         <SelectionToolbar>
                           <SelectionToolbarButton icon="swap-horizontal" label={t('ingredient.enqueueLabel')} accessibilityLabel={t('ingredient.enqueueSelected')}
                             disabled={selectedIngredients.length === 0 || isBusy} interactionBlocked={isChanging} onPress={enqueueSelectedIngredients} />
@@ -554,7 +559,6 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   headerRightButton: { marginRight: -COMPACT_HEADER_ICON_INSET },
   headingWithActions: { marginLeft: HEADER_CONTENT_HEIGHT },
   headerActions: { flexDirection: 'row' },
-  purchasedHeaderSpacer: { width: HEADER_CONTENT_HEIGHT },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   selectableItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -564,14 +568,7 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   pageTrack: { flex: 1, flexDirection: 'row' },
   page: { height: '100%' },
   pageContent: { flex: 1 },
-  listToolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  toolbarChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 44,
-    paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.chilledBackground },
-  toolbarChipLabel: { color: colors.chilled, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  moveButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
-    minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.chilledFill },
-  moveLabel: { color: colors.buttonText, fontSize: 15, fontWeight: '600' },
+  importTabs: { justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   feedback: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
   error: { color: colors.error, fontSize: 16, textAlign: 'center' },
   retryButton: { alignSelf: 'stretch' },
