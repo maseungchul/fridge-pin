@@ -295,6 +295,12 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const isOverlayOpen = isSheetOpen || isLegendOpen || isMovingQueued;
   const isToolbarBlocked = isLoading || focusPhase === 'opening' || focusPhase === 'closing' || isToolbarChanging;
   const canUseToolbar = isToolbarExpanded && !isToolbarBlocked && !isOverlayOpen;
+  const importGuide = importRequest ? t('ingredient.importChoosePosition', { selection: '{selection}' }).split('{selection}') : null;
+  const importSelectionLabel = importRequest ? t('ingredient.importSelectionCount', {
+    source: t(importRequest.source === 'queue' ? 'queue.pending'
+      : importRequest.source === 'unassigned' ? 'unassigned.label' : 'shopping.purchasedTab'),
+    count: importRequest.ids.length,
+  }) : '';
 
   function applyMovedIngredients(moved: Ingredient[]) {
     setIngredients(current => current.map(item => moved.find(ingredient => ingredient.id === item.id) ?? item));
@@ -347,12 +353,18 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                 <PrimaryButton label={t('common.retry')} onPress={loadRefrigerator} />
               </> : <>
                 <View style={[styles.header, refrigerator && importRequest && styles.importGuideHeader]}>
-                  {refrigerator && importRequest ? (
+                  {refrigerator && importRequest && importGuide ? (
                     <>
-                      <Text style={styles.importGuideText} accessibilityLiveRegion="polite">
-                        {t(importRequest.source === 'queue' ? 'queue.choosePositionGuide' : 'ingredient.importChoosePosition',
-                          { count: importRequest.ids.length })}
-                      </Text>
+                      <Image source={require('../../assets/icon-location.svg')} style={styles.importGuideIcon}
+                        contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                      <View style={styles.importGuideMessage} accessible accessibilityRole="text"
+                        accessibilityLabel={importGuide.join(importSelectionLabel)} accessibilityLiveRegion="polite">
+                        {importGuide[0] ? <Text style={styles.importGuideText}>{importGuide[0].trimEnd()}</Text> : null}
+                        <View style={styles.importGuideBadge}>
+                          <Text style={styles.importGuideSelection}>{importSelectionLabel}</Text>
+                        </View>
+                        <Text style={styles.importGuideText}>{importGuide[1]}</Text>
+                      </View>
                       <View style={styles.headerActions}>
                         <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                           onPress={() => onImportRequestChange(null)} style={styles.headerIconButton}>
@@ -633,8 +645,13 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   },
   headerText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   title: { ...getHeaderStyles(mode).title },
-  importGuideHeader: { backgroundColor: colors.chilledBackground },
-  importGuideText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  importGuideHeader: { backgroundColor: mode === 'dark' ? '#263D31' : '#DFE8E0' },
+  importGuideIcon: { width: 22, height: 22, flexShrink: 0, marginRight: -4 },
+  importGuideMessage: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  importGuideText: { flexShrink: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  importGuideBadge: { maxWidth: '100%', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2,
+    backgroundColor: mode === 'dark' ? '#476C55' : '#4C7057' },
+  importGuideSelection: { color: colors.buttonText, fontSize: 14, lineHeight: 20 },
   refrigeratorName: { flex: 1, color: colors.textMuted, fontSize: 14, lineHeight: 20, includeFontPadding: false },
   headerActions: { flexDirection: 'row', marginRight: -(FRIDGE_HEADER_BUTTON_SIZE - 24) / 2 },
   headerIconButton: {
