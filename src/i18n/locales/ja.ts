@@ -125,6 +125,8 @@ export const ja: Record<keyof typeof ko, string> = {
   'queue.deleteSelectedConfirm': '選択した食材{count}件を移動待ちリストから削除しますか？',
   'queue.openHint': '移動待ちの食材{count}件を確認します。',
   'queue.title': '移動待ち {count}件',
+  'queue.choosePosition': '移動先の区画を選択',
+  'queue.choosePositionGuide': '図の区画を押すと、選んだ食材{count}件をすぐに移動します。',
   'queue.moved': '食材{count}件を移動しました。',
   'queue.moveError': '食材を移動できませんでした。保存場所と移動待ちリストを確認し、もう一度お試しください。',
   'queue.emptyTitle': '移動待ちの食材はありません。',

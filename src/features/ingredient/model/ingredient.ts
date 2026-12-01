@@ -37,7 +37,7 @@ export type IngredientDraft = Pick<Ingredient, 'name' | 'quantity' | 'memo' | 'e
 
 /** 목록에서 먼저 고른 항목은 홈 도면에서 칸을 열 때 다시 선택해 둔다. */
 export interface IngredientImportRequest {
-  source: 'unassigned' | 'purchased';
+  source: 'queue' | 'unassigned' | 'purchased';
   ids: string[];
 }
 

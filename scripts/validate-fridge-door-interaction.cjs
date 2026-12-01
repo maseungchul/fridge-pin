@@ -39,7 +39,7 @@ function createFixture() {
   }));
   const db = { async getAllAsync() { return purchasedItems; } };
   const moveQueue = { ingredientIds: [], retain() {}, remove(id) {
-    this.ingredientIds = this.ingredientIds.filter(item => item !== id);
+    moveQueue.ingredientIds = moveQueue.ingredientIds.filter(item => item !== id);
   } };
   const ingredientsDb = {
     async getIngredients() { return [milk]; },
@@ -248,7 +248,7 @@ function selectSlot(fixture, screen, direction) {
   });
   const focus = () => find(screen.render(), byType(fixture.FridgeFocusView)).props;
   focus().onPhaseChange('open');
-  focus().onSelectSlot(fixture.body.id, 0, `${fixture.slot.id}-${direction}`);
+  return focus().onSelectSlot(fixture.body.id, 0, `${fixture.slot.id}-${direction}`);
 }
 
 function openSlot(t, fixture, home, direction = 'right') {
@@ -260,6 +260,34 @@ function importAction(sheet) {
   return find(sheet.render(), node =>
     node.props.accessibilityLabel === defaultTranslate('ingredient.importHere')).props;
 }
+
+test('홈 이동 대기 목록에서 고른 재료만 도면에서 선택한 칸으로 바로 이동한다', async t => {
+  const fixture = createFixture();
+  const otherQueued = { ...fixture.milk, id: 'other-queued' };
+  fixture.moveQueue.ingredientIds = [fixture.milk.id, otherQueued.id];
+  t.mock.method(fixture.ingredientsDb, 'getIngredients', async () => [fixture.milk, otherQueued]);
+  const move = t.mock.method(fixture.ingredientsDb, 'moveIngredients', async (_db, items, position) =>
+    items.map(item => ({ ...item, ...position })));
+  const onImportRequestChange = t.mock.fn();
+  const home = await openHome(t, fixture, undefined, { onImportRequestChange });
+  find(home.tree, node => node.props.accessibilityLabel === defaultTranslate('queue.open')).props.onPress();
+  const queue = find(home.render(), byType('IngredientMoveQueueSheet')).props;
+  assert.deepEqual(queue.ingredients.map(item => item.id), [fixture.milk.id, otherQueued.id]);
+  queue.onClose();
+  queue.onAssign([fixture.milk.id]);
+  const [importRequest] = onImportRequestChange.mock.calls[0].arguments;
+  assert.deepEqual(importRequest, { source: 'queue', ids: [fixture.milk.id] });
+
+  const choosingHome = await openHome(t, fixture, undefined, { importRequest, onImportRequestChange });
+  await selectSlot(fixture, choosingHome, 'right');
+  assert.equal(move.mock.callCount(), 1);
+  const [, movedItems, position] = move.mock.calls[0].arguments;
+  assert.deepEqual(movedItems.map(item => item.id), [fixture.milk.id]);
+  assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 2 });
+  assert.deepEqual(fixture.moveQueue.ingredientIds, [otherQueued.id]);
+  assert.deepEqual(onImportRequestChange.mock.calls[1].arguments, [null]);
+  assert.equal(find(choosingHome.render(), byType(fixture.IngredientListSheet)), undefined);
+});
 
 test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 번만 등록한다', async t => {
   const fixture = createFixture();

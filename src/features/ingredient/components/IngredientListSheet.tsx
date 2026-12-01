@@ -41,6 +41,7 @@ interface IngredientListSheetProps {
   allIngredients: Ingredient[];
   unassignedIngredients: UnassignedIngredient[];
   initialImport?: IngredientImportRequest | null;
+  onImportCompleted?: () => void;
   onClose: () => void;
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
@@ -64,7 +65,7 @@ type ImportSource = (typeof importTabs)[number]['id'];
 
 export function IngredientListSheet({ position, storageMode, layout, allIngredients, unassignedIngredients, initialImport,
   initialIndex, onIndexChange, onClose, onOpenForm, isFormOpen, formResultVersion, onDeleted, onConsumed, onMoved, onAssigned,
-  onRegistered }: IngredientListSheetProps) {
+  onRegistered, onImportCompleted }: IngredientListSheetProps) {
   const { mode, colors, ingredientBadgeColors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -282,6 +283,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
         showToast(t('shopping.importRegistered', { count: registered.length }));
       }
       setReloadCount(count => count + 1);
+      if (initialImport?.source === importSource) onImportCompleted?.();
       setIsImportOpen(false);
     } catch (error) {
       const fallback = importSource === 'queue' ? 'queue.moveError'

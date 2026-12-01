@@ -10,7 +10,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef, RefObject } from 'react';
 import { MaskedView } from '@expo/ui/community/masked-view';
-import { ActivityIndicator, Animated, AppState, BackHandler, Easing, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, BackHandler, Easing, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
@@ -20,8 +20,9 @@ import { getHeaderStyles } from '@/theme/headerStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
+import { useToast } from '@/components/ToastProvider';
 import { getRefrigerator } from '@/db/refrigeratorRepository';
-import { deleteUnassignedIngredients, getIngredients, getUnassignedIngredients } from '@/db/ingredientRepository';
+import { deleteUnassignedIngredients, getIngredients, getUnassignedIngredients, moveIngredients } from '@/db/ingredientRepository';
 import type { UnassignedIngredient } from '@/db/ingredientRepository';
 import { FridgeStructurePreview } from '@/features/fridge/components/FridgeStructurePreview';
 import { FridgeIngredientLegend } from '@/features/fridge/components/FridgeIngredientLegend';
@@ -39,6 +40,7 @@ import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import { FRIDGE_HEADER_BUTTON_SIZE } from '@/features/fridge/components/fridgeDiagramLayout';
 import { getFridgeToolbarStyles } from '@/features/fridge/components/fridgeToolbarStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
+import { getErrorMessage } from '@/i18n/errors';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 
 type HomeScreenProps = CompositeScreenProps<
@@ -75,9 +77,10 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
+  const showToast = useToast();
   const { fontScale } = useWindowDimensions();
   const db = useSQLiteContext();
-  const { ingredientIds: queuedIds, retain: retainMoveQueue } = useIngredientMoveQueue();
+  const { ingredientIds: queuedIds, retain: retainMoveQueue, remove: removeFromQueue } = useIngredientMoveQueue();
   const [refrigerator, setRefrigerator] = useState<Refrigerator | null>(null);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [unassignedIngredients, setUnassignedIngredients] = useState<UnassignedIngredient[]>([]);
@@ -106,6 +109,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const [hasUnseenConsumed, setHasUnseenConsumed] = useState<boolean | null>(null);
   const consumedBadgeWrite = useRef(Promise.resolve());
   const [openLocationList, setOpenLocationList] = useState<'queue' | 'unassigned' | null>(null);
+  const movingQueued = useRef(false);
+  const [isMovingQueued, setIsMovingQueued] = useState(false);
   const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
   const [isToolbarChanging, setIsToolbarChanging] = useState(false);
   const [toolbarWidth, setToolbarWidth] = useState(0);
@@ -121,7 +126,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     toolbarScroll.current = node;
     if (!node) toolbarInitiallyScrolled.current = false;
   }, []);
-  const isFocusBlocked = useCallback(() => toolbarChanging.current, []);
+  const isFocusBlocked = useCallback(() => toolbarChanging.current || movingQueued.current, []);
   const isSheetOpen = isIngredientListOpen || openLocationList !== null || isConsumedOpen;
   const queuedIngredients = queuedIds.flatMap(id => ingredients.find(ingredient => ingredient.id === id) ?? []);
   const hasQueuedIngredients = queuedIngredients.length > 0;
@@ -163,8 +168,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     setIngredientListIndex(0);
     setSelectedSlot(null);
     setSelectedAreaId(null);
-    onImportRequestChange(null);
-  }, [onImportRequestChange, setSelectedAreaId]);
+  }, [setSelectedAreaId]);
 
   const loadRefrigerator = useCallback(() => runLoad(async isCurrent => {
     resetFocus();
@@ -223,9 +227,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
       setSelectedSlot(null); setIsIngredientListOpen(false); setIsLegendOpen(false);
       setSearchPosition(null); setMarkedPositionId(null);
       setOpenLocationList(null);
-      onImportRequestChange(null);
     };
-  }, [cancelLoad, loadRefrigerator, onImportRequestChange, resetFocus, takeIngredientFormResult]));
+  }, [cancelLoad, loadRefrigerator, resetFocus, takeIngredientFormResult]));
 
   // 자정과 앱 복귀 때 날짜를 갱신해 도면을 다시 열지 않아도 배지의 기한 분류를 맞춘다.
   useEffect(() => {
@@ -243,9 +246,9 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
 
   // 네이티브 패널이 열린 동안에만 배경 탭의 조작을 막는다.
   useEffect(() => {
-    onTabInteractionBlockedChange?.(isSheetOpen);
+    onTabInteractionBlockedChange?.(isSheetOpen || isMovingQueued);
     return () => onTabInteractionBlockedChange?.(false);
-  }, [isSheetOpen, onTabInteractionBlockedChange]);
+  }, [isMovingQueued, isSheetOpen, onTabInteractionBlockedChange]);
 
   // 도면의 크기·스크롤은 유지하고 떠 있는 도구 버튼만 가로로 전환한다.
   useEffect(() => {
@@ -269,7 +272,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     if (!activeFocus || openLocationList) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (ingredientFormPending.current) return false;
-      if (toolbarChanging.current) return true;
+      if (toolbarChanging.current || movingQueued.current) return true;
       if (isLegendOpen) setIsLegendOpen(false);
       else if (isIngredientListOpen) closeIngredientList();
       else closeFocusedArea();
@@ -289,9 +292,38 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const selectedPosition = layout?.positions.find(position => position.id === selectedSlot?.positionId
     && position.areaId === selectedAreaId);
   const isToolbarAvailable = !!refrigerator && (!isLoading || (hasLoaded && !showLoading)) && !error;
-  const isOverlayOpen = isSheetOpen || isLegendOpen;
+  const isOverlayOpen = isSheetOpen || isLegendOpen || isMovingQueued;
   const isToolbarBlocked = isLoading || focusPhase === 'opening' || focusPhase === 'closing' || isToolbarChanging;
   const canUseToolbar = isToolbarExpanded && !isToolbarBlocked && !isOverlayOpen;
+
+  function applyMovedIngredients(moved: Ingredient[]) {
+    setIngredients(current => current.map(item => moved.find(ingredient => ingredient.id === item.id) ?? item));
+  }
+
+  /** 이동 대기 목록에서 고른 재료는 도면에서 칸을 누르는 순간 저장한다. */
+  async function moveQueuedToPosition(ids: string[], destination: Pick<Ingredient, 'slotId' | 'drawerNumber'>) {
+    const selectedIds = new Set(ids);
+    const targets = queuedIngredients.filter(item => selectedIds.has(item.id)
+      && (item.slotId !== destination.slotId || item.drawerNumber !== destination.drawerNumber));
+    if (targets.length === 0) {
+      Alert.alert(t('common.info'), t('queue.importEmpty'));
+      return;
+    }
+    movingQueued.current = true;
+    setIsMovingQueued(true);
+    try {
+      const moved = await moveIngredients(db, targets, destination);
+      applyMovedIngredients(moved);
+      for (const item of moved) removeFromQueue(item.id);
+      onImportRequestChange(null);
+      showToast(t('queue.moved', { count: moved.length }));
+    } catch (cause) {
+      Alert.alert(t('common.error'), getErrorMessage(cause, t, t('queue.moveError')));
+    } finally {
+      movingQueued.current = false;
+      setIsMovingQueued(false);
+    }
+  }
 
   function toggleToolbar() {
     if (toolbarChanging.current || isOverlayOpen || isToolbarBlocked || toolbarWidth <= 0) return;
@@ -314,7 +346,22 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                 <Text accessibilityRole="alert">{t(error)}</Text>
                 <PrimaryButton label={t('common.retry')} onPress={loadRefrigerator} />
               </> : <>
-                <View style={styles.header}>
+                <View style={[styles.header, refrigerator && importRequest && styles.importGuideHeader]}>
+                  {refrigerator && importRequest ? (
+                    <>
+                      <Text style={styles.importGuideText} accessibilityLiveRegion="polite">
+                        {t(importRequest.source === 'queue' ? 'queue.choosePositionGuide' : 'ingredient.importChoosePosition',
+                          { count: importRequest.ids.length })}
+                      </Text>
+                      <View style={styles.headerActions}>
+                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                          onPress={() => onImportRequestChange(null)} style={styles.headerIconButton}>
+                          <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 20, height: 20 }}
+                            contentFit="contain" tintColor={colors.text} accessible={false} />
+                        </FeedbackPressable>
+                      </View>
+                    </>
+                  ) : <>
                   <View style={styles.headerText}>
                     <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('tabs.fridge')}</Text>
                     {refrigerator && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={refrigerator.name} style={styles.refrigeratorName}>{refrigerator.name}</Text>}
@@ -326,19 +373,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                         contentFit="contain" tintColor={colors.text} accessible={false} />
                     </FeedbackPressable>
                   </View> : null}
+                  </>}
                 </View>
-                {refrigerator && importRequest ? (
-                  <View style={styles.importGuide}>
-                    <Text style={styles.importGuideText} accessibilityLiveRegion="polite">
-                      {t('ingredient.importChoosePosition', { count: importRequest.ids.length })}
-                    </Text>
-                    <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
-                      onPress={() => onImportRequestChange(null)} style={styles.headerIconButton}>
-                      <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 20, height: 20 }}
-                        contentFit="contain" tintColor={colors.text} accessible={false} />
-                    </FeedbackPressable>
-                  </View>
-                ) : null}
                 {refrigerator ? <View style={styles.diagram}>
                   <View style={StyleSheet.absoluteFill}>
                     <FridgeInteriorMap draft={refrigerator} ingredients={ingredients} now={badgeDate} selectedAreaId={selectedAreaId ?? undefined}
@@ -375,11 +411,16 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                 markedPositionId={focusPhase === 'open' ? markedPositionId ?? undefined : undefined}
                 scrollHintBlocked={isOverlayOpen || isToolbarChanging}
                 onSelectSlot={(areaId, index, positionId) => {
-                  if (focusPhase !== 'open' || isOverlayOpen || toolbarChanging.current) return;
+                  if (focusPhase !== 'open' || isOverlayOpen || toolbarChanging.current || movingQueued.current) return;
+                  const position = layout?.positions.find(item => item.id === positionId && item.areaId === areaId);
+                  if (!position) return;
                   setMarkedPositionId(null);
+                  if (importRequest?.source === 'queue') {
+                    return moveQueuedToPosition(importRequest.ids, { slotId: position.slotId, drawerNumber: position.drawerNumber ?? 0 });
+                  }
                   setSelectedAreaId(areaId);
                   setSelectedSlot({ index, positionId });
-                  setIsIngredientListOpen(!!layout?.positions.some(position => position.id === positionId && position.areaId === areaId));
+                  setIsIngredientListOpen(true);
                 }}
                 onScrollHintSeen={markScrollHintSeen} onPhaseChange={finishHomeFocus}
                 onClose={closeFocusedArea} />
@@ -486,7 +527,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
           onPickRestorePosition={record => navigation.navigate('IngredientRestore', record)} /> : null}
         {isLegendOpen ? <FridgeIngredientLegend onClose={() => setIsLegendOpen(false)} /> : null}
         {openLocationList === 'queue' && layout ? <IngredientMoveQueueSheet ingredients={queuedIngredients} layout={layout}
-          onClose={() => setOpenLocationList(null)} /> : null}
+          onClose={() => setOpenLocationList(null)}
+          onAssign={ids => onImportRequestChange({ source: 'queue', ids })} /> : null}
         {openLocationList === 'unassigned' ? <IngredientMoveQueueSheet ingredients={unassignedIngredients}
           onClose={() => setOpenLocationList(null)}
           onAssign={ids => onImportRequestChange({ source: 'unassigned', ids })}
@@ -497,6 +539,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
         {isIngredientListOpen && focusPhase === 'open' && selectedPosition && layout ? (
           <IngredientListSheet key={selectedPosition.id} position={selectedPosition} layout={layout} allIngredients={ingredients}
             unassignedIngredients={unassignedIngredients} initialImport={importRequest}
+            onImportCompleted={() => onImportRequestChange(null)}
             storageMode={refrigerator?.rows.flatMap(row => row.compartments).find(body => body.id === selectedPosition.areaId || body.doorIds.includes(selectedPosition.areaId))?.storageMode}
             initialIndex={ingredientListIndex} onIndexChange={setIngredientListIndex}
             isFormOpen={isIngredientFormOpen} formResultVersion={ingredientFormResultVersion}
@@ -513,7 +556,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
             }}
             onDeleted={ingredientId => setIngredients(current => current.filter(item => item.id !== ingredientId))}
             onConsumed={markConsumedAsUnseen}
-            onMoved={moved => setIngredients(current => current.map(item => moved.find(ingredient => ingredient.id === item.id) ?? item))}
+            onMoved={applyMovedIngredients}
             onAssigned={assigned => {
               const ids = new Set(assigned.map(item => item.id));
               setUnassignedIngredients(current => current.filter(item => !ids.has(item.id)));
@@ -590,8 +633,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   },
   headerText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   title: { ...getHeaderStyles(mode).title },
-  importGuide: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md,
-    paddingRight: spacing.xs, backgroundColor: colors.chilledBackground },
+  importGuideHeader: { backgroundColor: colors.chilledBackground },
   importGuideText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
   refrigeratorName: { flex: 1, color: colors.textMuted, fontSize: 14, lineHeight: 20, includeFontPadding: false },
   headerActions: { flexDirection: 'row', marginRight: -(FRIDGE_HEADER_BUTTON_SIZE - 24) / 2 },

@@ -16,14 +16,13 @@ import { createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
 
-type IngredientMoveQueueSheetProps = { onClose: () => void } & ({
+type IngredientMoveQueueSheetProps = { onClose: () => void; onAssign: (ids: string[]) => void } & ({
   ingredients: Ingredient[];
   layout: FridgeLayout;
-  onAssign?: never;
+  onDelete?: never;
 } | {
   ingredients: UnassignedIngredient[];
   layout?: never;
-  onAssign: (ids: string[]) => void;
   onDelete: (ids: string[]) => Promise<void>;
 });
 
@@ -52,7 +51,7 @@ export function IngredientMoveQueueSheet(props: IngredientMoveQueueSheetProps) {
   }, [isSelecting, setSelectedIds]);
 
   async function removeSelected(ids: string[]) {
-    if (!props.onAssign) {
+    if (!props.onDelete) {
       ids.forEach(remove);
       return;
     }
@@ -69,9 +68,9 @@ export function IngredientMoveQueueSheet(props: IngredientMoveQueueSheetProps) {
   return (
     <BottomSheet ref={sheet} disabled={isDeleting} onClose={() => {
       onClose();
-      if (pendingAssignment.current) onAssign?.(pendingAssignment.current);
+      if (pendingAssignment.current) onAssign(pendingAssignment.current);
     }} header={
-      <IngredientMoveQueueHeader ingredients={ingredients} selection={selection} disabled={isDeleting || isAssigning} unassigned={!!onAssign} />
+      <IngredientMoveQueueHeader ingredients={ingredients} selection={selection} disabled={isDeleting || isAssigning} unassigned={!!props.onDelete} />
     }>
       <View style={styles.panel} onAccessibilityEscape={() => {
         if (deleting.current || pendingAssignment.current) return;
@@ -79,15 +78,15 @@ export function IngredientMoveQueueSheet(props: IngredientMoveQueueSheetProps) {
         else sheet.current?.close();
       }}>
         <IngredientMoveQueueList ingredients={ingredients} layout={layout} disabled={isDeleting || isAssigning} selection={selection}
-          getSourcePath={props.onAssign
+          getSourcePath={props.onDelete
             ? id => getUnassignedIngredientSourcePath(props.ingredients.find(item => item.id === id), t) : undefined}
           onRemove={removeSelected}
-          onAssign={onAssign ? ids => {
+          onAssign={ids => {
             if (pendingAssignment.current || deleting.current) return;
             pendingAssignment.current = ids;
             sheet.current?.close();
             setIsAssigning(true);
-          } : undefined} />
+          }} />
       </View>
     </BottomSheet>
   );

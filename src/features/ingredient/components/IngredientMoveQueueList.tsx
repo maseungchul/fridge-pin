@@ -188,7 +188,8 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
       {selectedIds && onRemove ? (
         <SelectionToolbar compact>
           {onAssign ? (
-            <SelectionToolbarButton icon="map-marker-outline" label={t('unassigned.choose')} disabled={disabled || targets.length === 0}
+            <SelectionToolbarButton icon="map-marker-outline" label={t(unassigned ? 'unassigned.choose' : 'queue.choosePosition')}
+              disabled={disabled || targets.length === 0}
               onPress={() => {
                 if (!removalPending.current) onAssign(targets.map(item => item.id));
               }} />

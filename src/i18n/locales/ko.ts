@@ -123,6 +123,8 @@ export const ko = {
   'queue.deleteSelectedConfirm': '선택한 재료 {count}개를 이동 대기 목록에서 삭제할까요?',
   'queue.openHint': '이동 대기 중인 재료 {count}개를 확인합니다.',
   'queue.title': '이동 대기 {count}개',
+  'queue.choosePosition': '이동할 칸 선택',
+  'queue.choosePositionGuide': '도면에서 칸을 누르면 선택한 재료 {count}개가 바로 이동합니다.',
   'queue.moved': '재료 {count}개를 이동했습니다.',
   'queue.moveError': '재료를 이동하지 못했습니다. 보관 위치와 이동 대기 목록을 확인하고 재시도해 주세요.',
   'queue.emptyTitle': '이동 대기 중인 재료가 없어요.',
