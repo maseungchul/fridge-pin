@@ -2,8 +2,8 @@
  * @file
  * 재료 가져오기 패널의 구매 완료 품목과 각 품목의 선택 상태를 표시한다.
  */
-import { StyleSheet } from 'react-native';
-import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
+import { FlatList, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyListState } from '@/components/EmptyListState';
 import type { PurchasedShoppingItem } from '@/db/shoppingRepository';
 import { ShoppingItemRow } from '@/features/shopping/components/ShoppingItemRow';
@@ -22,12 +22,13 @@ export function PurchasedItemPicker({ disabled, items, selectedIds, onToggle }: 
   const { mode } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   return (
-    <BottomSheetFlatList data={items} extraData={selectedIds} keyExtractor={item => item.id}
+    <FlatList data={items} extraData={selectedIds} keyExtractor={item => item.id}
       indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
-      scrollIndicatorInsets={{ top: 0, bottom: spacing.md, left: 0, right: spacing.xs }}
-      style={styles.list} contentContainerStyle={items.length === 0 && styles.empty}
+      scrollIndicatorInsets={{ top: 0, bottom: spacing.md + insets.bottom, left: 0, right: spacing.xs }}
+      style={styles.list} contentContainerStyle={[items.length === 0 && styles.empty, { paddingBottom: insets.bottom }]}
       ListEmptyComponent={<EmptyListState message={t('shopping.purchasedEmpty')} description={t('shopping.purchasedEmptyGuide')} />}
       renderItem={({ item }) => (
         <ShoppingItemRow item={item} selected={selectedIds.includes(item.id)} disabled={disabled} onPress={() => onToggle(item.id)} />

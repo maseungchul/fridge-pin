@@ -5,7 +5,7 @@
  */
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -91,6 +91,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
 }
 
 interface IngredientMoveQueueListProps {
+  fullScreen?: boolean;
   ingredients: Ingredient[];
   layout?: FridgeLayout;
   disabled: boolean;
@@ -100,12 +101,13 @@ interface IngredientMoveQueueListProps {
   getSourcePath?: (id: string) => string[] | undefined;
 }
 
-export function IngredientMoveQueueList({ ingredients, layout, disabled, selection, onRemove, onAssign,
+export function IngredientMoveQueueList({ fullScreen = false, ingredients, layout, disabled, selection, onRemove, onAssign,
   getSourcePath }: IngredientMoveQueueListProps) {
   const { mode, colors, ingredientBadgeColors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const List = fullScreen ? SectionList : BottomSheetSectionList;
   const removalPending = useRef(false);
   const { selectedIds, setSelectedIds, toggleItem } = selection;
   const unassigned = !!getSourcePath;
@@ -145,10 +147,10 @@ export function IngredientMoveQueueList({ ingredients, layout, disabled, selecti
 
   return (
     <>
-      <BottomSheetSectionList sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
+      <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
-        scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds ? 0 : insets.bottom), left: 0, right: spacing.xs }}
-        style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds ? 0 : insets.bottom }]}
+        scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds && onRemove ? 0 : insets.bottom), left: 0, right: spacing.xs }}
+        style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds && onRemove ? 0 : insets.bottom }]}
         ListHeaderComponent={showGuide && ingredients.length > 0
           ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : undefined}
         ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}

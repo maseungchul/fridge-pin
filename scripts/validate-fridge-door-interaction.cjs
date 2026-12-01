@@ -55,7 +55,7 @@ function createFixture() {
   const load = createSourceLoader({
     react: hooks,
     'react-native': {
-      View: 'View', Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', FlatList: 'FlatList',
+      View: 'View', Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', FlatList: 'FlatList', Modal: 'Modal',
       ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
       Animated: {
         View: 'Animated.View', ScrollView: 'Animated.ScrollView',
@@ -77,7 +77,7 @@ function createFixture() {
       useFocusEffect: effect => hooks.useEffect(effect, [effect]), usePreventRemove() {},
     },
     'react-native-safe-area-context': {
-      SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+      SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
     },
     expo: {},
     'expo-image': { Image: 'Image' },
@@ -256,9 +256,9 @@ function openSlot(t, fixture, home, direction = 'right') {
   return fixture.mount(t, fixture.IngredientListSheet, find(home.render(), byType(fixture.IngredientListSheet)).props);
 }
 
-function importAction(fixture, sheet) {
-  return find(sheet.render(), node => node.type === fixture.SelectionToolbarButton
-    && node.props.label === defaultTranslate('ingredient.importHere')).props;
+function importAction(sheet) {
+  return find(sheet.render(), node =>
+    node.props.accessibilityLabel === defaultTranslate('ingredient.importHere')).props;
 }
 
 test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 번만 등록한다', async t => {
@@ -287,14 +287,14 @@ test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 �
   const picker = find(sheet.render(), byType(fixture.PurchasedItemPicker)).props;
   assert.deepEqual(picker.selectedIds, fixture.purchasedItems.map(item => item.id));
   picker.onToggle(fixture.purchasedItems[1].id);
-  const { disabled, onPress } = importAction(fixture, sheet);
+  const { disabled, onPress } = importAction(sheet);
   assert.equal(disabled, false);
   await Promise.all([onPress(), onPress()]);
   assert.equal(register.mock.callCount(), 1);
   const [, registrations, position] = register.mock.calls[0].arguments;
   assert.deepEqual(registrations.map(({ item }) => item.id), [fixture.purchasedItems[0].id]);
   assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 1 });
-  assert.equal(find(sheet.render().props.header, node =>
+  assert.equal(find(find(sheet.render(), byType('BottomSheet')).props.header, node =>
     node.props.accessibilityLabel === defaultTranslate('ingredient.import')).props.disabled, false);
 });
 
@@ -310,14 +310,20 @@ test('한 칸으로 가져올 이동 대기·위치 미지정 재료를 각각 �
   const assign = t.mock.method(fixture.ingredientsDb, 'assignIngredients', async () => {});
   const home = await openHome(t, fixture);
   const sheet = openSlot(t, fixture, home);
-  const openImport = () => find(sheet.render().props.header, node =>
+  const openImport = () => find(find(sheet.render(), byType('BottomSheet')).props.header, node =>
     node.props.accessibilityLabel === defaultTranslate('ingredient.import')).props.onPress();
   const selectImportItem = id => find(sheet.render(), byType(fixture.IngredientMoveQueueList)).props.selection.toggleItem(id);
 
   openImport();
-  assert.equal(importAction(fixture, sheet).disabled, true);
+  const modal = () => find(sheet.render(), byType('Modal'));
+  assert.equal(modal().props.presentationStyle, 'fullScreen');
+  const cancel = find(modal(), node => node.props.accessibilityLabel === defaultTranslate('common.cancel'));
+  cancel.props.onPress();
+  assert.equal(modal().props.visible, false);
+  openImport();
+  assert.equal(importAction(sheet).disabled, true);
   selectImportItem(fixture.milk.id);
-  await importAction(fixture, sheet).onPress();
+  await importAction(sheet).onPress();
   const [, movedItems, movePosition] = move.mock.calls[0].arguments;
   assert.deepEqual(movedItems.map(item => item.id), [fixture.milk.id]);
   assert.deepEqual(fixture.moveQueue.ingredientIds, [otherQueued.id]);
@@ -326,7 +332,7 @@ test('한 칸으로 가져올 이동 대기·위치 미지정 재료를 각각 �
   openImport();
   find(sheet.render(), byType(fixture.IconChipTabs)).props.onChange('unassigned');
   selectImportItem(fixture.unassigned.id);
-  await importAction(fixture, sheet).onPress();
+  await importAction(sheet).onPress();
   const [, assignedIds, assignPosition] = assign.mock.calls[0].arguments;
   assert.deepEqual(assignedIds, [fixture.unassigned.id]);
   assert.deepEqual(assignPosition, movePosition);

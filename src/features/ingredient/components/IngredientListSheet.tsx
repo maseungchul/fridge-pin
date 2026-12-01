@@ -3,10 +3,10 @@
  * 선택한 칸의 재료 목록과 그 칸으로 가져올 수 있는 항목을 같은 시트에 표시한다.
  * 저장된 재료와 이동 결과를 홈 도면에 전달해 배지를 갱신한다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Keyboard, StyleSheet, Text, useAnimatedValue, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, BackHandler, Keyboard, Modal, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetFlatList as FlatList } from '@gorhom/bottom-sheet';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/features/ingredient/components/BottomSheet';
 import type { BottomSheetRef } from '@/features/ingredient/components/BottomSheet';
 import { Image } from 'expo-image';
@@ -78,12 +78,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   const formRequest = useRef<{ ingredient?: Ingredient } | null>(null);
   const deleting = useRef(false);
   const importing = useRef(false);
-  const transition = useRef<{ active: boolean; animation?: Animated.CompositeAnimation }>({ active: false });
-  const panelProgress = useAnimatedValue(initialImport ? 1 : 0);
-  const { width: windowWidth } = useWindowDimensions();
-  const [pageWidth, setPageWidth] = useState(windowWidth);
-  const [isChanging, setIsChanging] = useState(false);
-  const [isSecondaryOpen, setIsSecondaryOpen] = useState(!!initialImport);
+  const [isImportOpen, setIsImportOpen] = useState(!!initialImport);
   const [importSource, setImportSource] = useState<ImportSource>(initialImport?.source ?? 'queue');
   const [purchasedItems, setPurchasedItems] = useState<PurchasedShoppingItem[] | null>();
   const [purchasedReloadCount, setPurchasedReloadCount] = useState(0);
@@ -113,7 +108,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   const allImportItemsSelected = importItems.length > 0 && importTargets.length === importItems.length;
 
   useEffect(() => {
-    if (!isSecondaryOpen || importSource !== 'purchased') return;
+    if (!isImportOpen || importSource !== 'purchased') return;
     let active = true;
     void getShoppingItems(db).then(items => {
       if (active) setPurchasedItems(items.filter((item): item is PurchasedShoppingItem => item.purchasedAt !== null));
@@ -121,7 +116,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
       if (active) setPurchasedItems(null);
     });
     return () => { active = false; };
-  }, [db, importSource, isSecondaryOpen, purchasedReloadCount]);
+  }, [db, importSource, isImportOpen, purchasedReloadCount]);
 
   useEffect(() => {
     let active = true;
@@ -143,60 +138,31 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
     formRequest.current = null;
   }, [isFormOpen]);
 
-  useEffect(() => {
-    const currentTransition = transition.current;
-    return () => {
-      currentTransition.active = false;
-      currentTransition.animation?.stop();
-    };
-  }, []);
-
-  // 제목·버튼·본문을 함께 전환하고 완료 전까지 연속 조작을 막는다.
-  const changePanel = useCallback((showSecondary: boolean) => {
-    if (transition.current.active || showSecondary === isSecondaryOpen) return;
-    Keyboard.dismiss();
-    transition.current.active = true;
-    setIsChanging(true);
-    setIsSecondaryOpen(showSecondary);
-    const target = showSecondary ? 1 : 0;
-    const animation = Animated.timing(panelProgress, { toValue: target, duration: 240, useNativeDriver: true });
-    transition.current.animation = animation;
-    animation.start(({ finished }) => {
-      if (!transition.current.active) return;
-      if (!finished) panelProgress.setValue(target);
-      transition.current.active = false;
-      setIsChanging(false);
-    });
-  }, [isSecondaryOpen, panelProgress]);
-
   function openForm(ingredient?: Ingredient) {
-    if (formRequest.current || deleting.current || importing.current || transition.current.active || isSecondaryOpen || isSelecting || isLoading || error !== null) return;
+    if (formRequest.current || deleting.current || importing.current || isImportOpen || isSelecting || isLoading || error !== null) return;
     formRequest.current = { ingredient };
     onOpenForm(ingredient);
   }
 
   function closeSheet() {
-    if (formRequest.current || deleting.current || importing.current || transition.current.active) return;
+    if (formRequest.current || deleting.current || importing.current) return;
     Keyboard.dismiss();
     sheetRef.current?.close();
   }
 
-  const returnToList = useCallback(() => {
-    if (formRequest.current || deleting.current || importing.current || transition.current.active) return;
-    changePanel(false);
-  }, [changePanel]);
+  function closeImport() {
+    if (!importing.current) setIsImportOpen(false);
+  }
 
   useEffect(() => {
-    // 저장·전환 중에는 홈의 종료 동작을 막고, 하위 화면에서는 먼저 목록으로 돌아간다.
+    // 재료 목록의 선택 모드를 먼저 닫는다. 가져오기 화면은 Modal에서 뒤로가기를 처리한다.
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (formRequest.current || deleting.current || importing.current || transition.current.active) return true;
+      if (formRequest.current || deleting.current || importing.current) return true;
       if (isSelecting) { setIsSelecting(false); setSelectedIds([]); return true; }
-      if (!isSecondaryOpen) return false;
-      returnToList();
-      return true;
+      return false;
     });
     return () => subscription.remove();
-  }, [isSelecting, isSecondaryOpen, returnToList]);
+  }, [isSelecting]);
 
   function requestRemoval(kind: 'delete' | 'consume') {
     if (!canChangeSelection() || !isSelecting || selectedIngredients.length === 0) return;
@@ -246,8 +212,8 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }
 
   function canChangeSelection() {
-    return !formRequest.current && !deleting.current && !importing.current && !transition.current.active
-      && !isSecondaryOpen && !isLoading && error === null;
+    return !formRequest.current && !deleting.current && !importing.current
+      && !isImportOpen && !isLoading && error === null;
   }
 
   function toggleSelectionMode() {
@@ -271,14 +237,15 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }
 
   function openImportPanel() {
-    if (formRequest.current || deleting.current || importing.current || transition.current.active || isSecondaryOpen || isSelecting) return;
+    if (formRequest.current || deleting.current || importing.current || isImportOpen || isSelecting) return;
     setImportIds([]);
     if (importSource === 'purchased') setPurchasedItems(undefined);
-    changePanel(true);
+    Keyboard.dismiss();
+    setIsImportOpen(true);
   }
 
   function changeImportSource(source: ImportSource) {
-    if (source === importSource || importing.current || transition.current.active) return;
+    if (source === importSource || importing.current) return;
     setImportIds([]);
     if (source === 'purchased') setPurchasedItems(undefined);
     setImportSource(source);
@@ -290,7 +257,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }
 
   async function importSelected() {
-    if (importing.current || transition.current.active || !isSecondaryOpen || importTargets.length === 0) return;
+    if (importing.current || !isImportOpen || importTargets.length === 0) return;
     importing.current = true;
     setIsImporting(true);
     const destination: Pick<Ingredient, 'slotId' | 'drawerNumber'> = { slotId, drawerNumber };
@@ -315,7 +282,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
         showToast(t('shopping.importRegistered', { count: registered.length }));
       }
       setReloadCount(count => count + 1);
-      changePanel(false);
+      setIsImportOpen(false);
     } catch (error) {
       const fallback = importSource === 'queue' ? 'queue.moveError'
         : importSource === 'unassigned' ? 'unassigned.assignError' : 'ingredient.saveError';
@@ -328,217 +295,193 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   }
 
   return (
-    <BottomSheet ref={sheetRef} disabled={isBusy || isChanging} initialIndex={initialIndex} onIndexChange={onIndexChange}
-      header={
-        <View style={styles.headerViewport}>
-          <Animated.View style={[styles.headerTrack, { width: pageWidth * 2, transform: [{
-            translateX: panelProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -pageWidth] }),
-          }] }]}>
-            {([false, true] as const).map(secondary => {
-              return (
-                <View key={secondary ? 'detail' : 'list'} style={{ width: pageWidth }}
-                  pointerEvents={secondary === isSecondaryOpen && !isChanging && !isBusy ? 'auto' : 'none'}
-                  accessibilityElementsHidden={secondary !== isSecondaryOpen || isChanging}
-                  importantForAccessibility={secondary === isSecondaryOpen && !isChanging ? 'auto' : 'no-hide-descendants'}>
-                  {secondary === isSecondaryOpen || isChanging ? (
-                    <View style={styles.header}>
-                      {secondary ? (
-                        <View style={styles.headerActions}>
-                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.back')}
-                            disabled={isBusy} interactionBlocked={isChanging} accessibilityState={{ disabled: isBusy || isChanging }}
-                            onPress={returnToList} style={[styles.headerIconButton, styles.headerLeftButton]}>
-                            <Image source={require('../../../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
-                          </FeedbackPressable>
-                        </View>
-                      ) : (
-                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
-                          accessibilityState={isSelecting ? { selected: allSelected } : undefined}
-                          disabled={isBusy || isLoading || error !== null || ingredients.length === 0} interactionBlocked={isChanging}
-                          onPress={() => {
-                            if (!canChangeSelection()) return;
-                            if (!isSelecting) toggleSelectionMode();
-                            else setSelectedIds(allSelected ? [] : ingredients.map(item => item.id));
-                          }} style={[styles.headerIconButton, styles.headerLeftButton]}>
-                          {isSelecting ? (
-                            <Image source={require('../../../../assets/ingredient-select-all.svg')}
-                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
-                              contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
-                          ) : (
-                            <Image source={require('../../../../assets/ingredient-select.svg')}
-                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
-                              contentFit="contain" tintColor={colors.text} accessible={false} />
-                          )}
-                        </FeedbackPressable>
-                      )}
-                      <View style={[styles.heading, !secondary && !isSelecting && styles.headingWithActions]}>
-                        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                          style={styles.title}>{t(secondary ? 'ingredient.import' : 'ingredient.list')}</Text>
-                      </View>
-                      {secondary ? (
-                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
-                          accessibilityState={{ selected: allImportItemsSelected, disabled: isBusy || isChanging || importItems.length === 0 }}
-                          disabled={isBusy || importItems.length === 0} interactionBlocked={isChanging}
-                          onPress={() => setImportIds(allImportItemsSelected ? [] : importItems.map(item => item.id))}
-                          style={[styles.headerIconButton, styles.headerRightButton]}>
-                          <Image source={require('../../../../assets/ingredient-select-all.svg')}
-                            style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
-                            tintColor={allImportItemsSelected ? colors.chilled : colors.text} accessible={false} />
-                        </FeedbackPressable>
-                      ) : isSelecting ? (
-                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
-                          disabled={isBusy} interactionBlocked={isChanging} onPress={toggleSelectionMode} style={[styles.headerIconButton, styles.headerRightButton]}>
-                          <Image source={require('../../../../assets/ingredient-close.svg')}
-                            style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
-                            contentFit="contain" tintColor={colors.text} accessible={false} />
-                        </FeedbackPressable>
-                      ) : (
-                        <View style={styles.headerActions}>
-                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.import')}
-                            disabled={isBusy} interactionBlocked={isChanging} onPress={openImportPanel} style={styles.headerIconButton}>
-                            <Image source={require('../../../../assets/ingredient-import.svg')}
-                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
-                              contentFit="contain" tintColor={colors.text} accessible={false} />
-                          </FeedbackPressable>
-                          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
-                            accessibilityState={{ disabled: isLoading || error !== null || isChanging || isBusy }} disabled={isLoading || error !== null || isBusy}
-                            interactionBlocked={isChanging} onPress={() => openForm()} style={[styles.headerIconButton, styles.headerRightButton]}>
-                            <Image source={require('../../../../assets/ingredient-add.svg')}
-                              style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
-                              contentFit="contain" tintColor={colors.text} accessible={false} />
-                          </FeedbackPressable>
-                        </View>
-                      )}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </Animated.View>
-        </View>
-      }
-      onClose={() => {
-        if (deleting.current || importing.current || transition.current.active) return;
-        if (!formRequest.current) onClose();
-      }}>
+    <>
+      <BottomSheet ref={sheetRef} disabled={isBusy || isImportOpen} initialIndex={initialIndex} onIndexChange={onIndexChange}
+        header={<View style={styles.header}>
+          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
+            accessibilityState={isSelecting ? { selected: allSelected } : undefined}
+            disabled={isBusy || isLoading || error !== null || ingredients.length === 0}
+            onPress={() => {
+              if (!canChangeSelection()) return;
+              if (!isSelecting) toggleSelectionMode();
+              else setSelectedIds(allSelected ? [] : ingredients.map(item => item.id));
+            }} style={[styles.headerIconButton, styles.headerLeftButton]}>
+            {isSelecting ? (
+              <Image source={require('../../../../assets/ingredient-select-all.svg')}
+                style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
+            ) : (
+              <Image source={require('../../../../assets/ingredient-select.svg')}
+                style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                contentFit="contain" tintColor={colors.text} accessible={false} />
+            )}
+          </FeedbackPressable>
+          <View style={[styles.heading, !isSelecting && styles.headingWithActions]}>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+              style={styles.title}>{t('ingredient.list')}</Text>
+          </View>
+          {isSelecting ? (
+            <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
+              disabled={isBusy} onPress={toggleSelectionMode} style={[styles.headerIconButton, styles.headerRightButton]}>
+              <Image source={require('../../../../assets/ingredient-close.svg')}
+                style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                contentFit="contain" tintColor={colors.text} accessible={false} />
+            </FeedbackPressable>
+          ) : (
+            <View style={styles.headerActions}>
+              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.import')}
+                disabled={isBusy} onPress={openImportPanel} style={styles.headerIconButton}>
+                <Image source={require('../../../../assets/ingredient-import.svg')}
+                  style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                  contentFit="contain" tintColor={colors.text} accessible={false} />
+              </FeedbackPressable>
+              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
+                accessibilityState={{ disabled: isLoading || error !== null || isBusy }} disabled={isLoading || error !== null || isBusy}
+                onPress={() => openForm()} style={[styles.headerIconButton, styles.headerRightButton]}>
+                <Image source={require('../../../../assets/ingredient-add.svg')}
+                  style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
+                  contentFit="contain" tintColor={colors.text} accessible={false} />
+              </FeedbackPressable>
+            </View>
+          )}
+        </View>}
+        onClose={() => {
+          if (deleting.current || importing.current || isImportOpen) return;
+          if (!formRequest.current) onClose();
+        }}>
         <View style={styles.panel} onAccessibilityEscape={() => {
-          if (isSecondaryOpen) returnToList();
-          else if (isSelecting) toggleSelectionMode();
+          if (isSelecting) toggleSelectionMode();
           else closeSheet();
         }}>
-          <View style={styles.content} onLayout={({ nativeEvent }) => {
-            if (nativeEvent.layout.width > 0) setPageWidth(nativeEvent.layout.width);
-          }}>
-            <Animated.View style={[styles.pageTrack, { width: pageWidth * 2, transform: [{
-              translateX: panelProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -pageWidth] }),
-            }] }]}>
-              {([false, true] as const).map(secondary => {
+          <View style={styles.pageContent}>
+          {isLoading ? (
+            <View style={styles.feedback}>
+              <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
+            </View>
+          ) : error ? (
+            <View style={styles.feedback}>
+              <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text>
+              <PrimaryButton label={t('common.retry')} onPress={() => setReloadCount(count => count + 1)}
+                variant="secondary" style={styles.retryButton} />
+            </View>
+          ) : (
+            <FlatList data={ingredients} keyExtractor={item => item.id}
+              extraData={{ isSelecting, selectedIds, queuedIds: moveQueue.ingredientIds }}
+              showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
+              scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (isSelecting ? 0 : insets.bottom), left: 0, right: spacing.xs }}
+              style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.emptyList : undefined, { paddingBottom: isSelecting ? 0 : insets.bottom }]}
+              ListEmptyComponent={
+                <EmptyListState storageMode={storageMode} message={t('ingredient.emptyTitle')} description={t('ingredient.emptyDescription')} />
+              }
+              renderItem={({ item }) => {
+                const expiration = getIngredientExpirationStatus(item.expirationDate, undefined, t);
+                const isQueued = moveQueue.ingredientIds.includes(item.id);
                 return (
-                <View key={secondary ? 'detail' : 'list'} style={[styles.page, { width: pageWidth }]}
-                  pointerEvents={secondary === isSecondaryOpen && !isChanging && !isBusy ? 'auto' : 'none'}
-                  accessibilityElementsHidden={secondary !== isSecondaryOpen || isChanging}
-                  importantForAccessibility={secondary === isSecondaryOpen && !isChanging ? 'auto' : 'no-hide-descendants'}>
-                  {secondary === isSecondaryOpen || isChanging ? (
-                    <>
-                      {secondary ? (
-                        <IconChipTabs tabs={importTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
-                          activeTab={importSource} onChange={changeImportSource} interactionBlocked={isBusy || isChanging}
-                          style={styles.importTabs} />
-                      ) : null}
-                      <View style={styles.pageContent}>
-                        {secondary ? importSource !== 'purchased' ? (
-                          <IngredientMoveQueueList key={importSource} ingredients={importSource === 'queue' ? queuedIngredients : unassignedIngredients}
-                            layout={layout} disabled={isBusy || isChanging} selection={importSelection}
-                            getSourcePath={importSource === 'unassigned'
-                              ? id => getUnassignedIngredientSourcePath(unassignedIngredients.find(item => item.id === id), t) : undefined} />
-                        ) : purchasedItems === undefined ? (
-                          <View style={styles.feedback}>
-                            <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
-                          </View>
-                        ) : purchasedItems === null ? (
-                          <View style={styles.feedback}>
-                            <Text accessibilityRole="alert" style={styles.error}>{t('shopping.loadError')}</Text>
-                            <PrimaryButton label={t('common.retry')} onPress={reloadPurchasedItems}
-                              variant="secondary" style={styles.retryButton} />
-                          </View>
-                        ) : (
-                          <PurchasedItemPicker disabled={isBusy || isChanging} items={purchasedItems} selectedIds={importIds ?? []}
-                            onToggle={toggleImportItem} />
-                        ) : isLoading ? (
-                          <View style={styles.feedback}>
-                            <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
-                          </View>
-                        ) : error ? (
-                          <View style={styles.feedback}>
-                            <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text>
-                            <PrimaryButton label={t('common.retry')} onPress={() => setReloadCount(count => count + 1)}
-                              variant="secondary" style={styles.retryButton} />
-                          </View>
-                        ) : (
-                          <FlatList data={ingredients} keyExtractor={item => item.id}
-                            extraData={{ isSelecting, selectedIds, queuedIds: moveQueue.ingredientIds }}
-                            showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
-                            scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (isSelecting ? 0 : insets.bottom), left: 0, right: spacing.xs }}
-                            style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.emptyList : undefined, { paddingBottom: isSelecting ? 0 : insets.bottom }]}
-                            ListEmptyComponent={
-                              <EmptyListState storageMode={storageMode} message={t('ingredient.emptyTitle')} description={t('ingredient.emptyDescription')} />
-                            }
-                            renderItem={({ item }) => {
-                              const expiration = getIngredientExpirationStatus(item.expirationDate, undefined, t);
-                              const isQueued = moveQueue.ingredientIds.includes(item.id);
-                              return (
-                                <FeedbackPressable accessibilityRole={isSelecting ? 'checkbox' : 'button'}
-                                  accessibilityLabel={t(isSelecting ? 'ingredient.selectItem' : 'ingredient.editItem', { name: item.name })}
-                                  accessibilityValue={{ text: `${item.quantity}, ${expiration.label}${item.memo ? `, ${item.memo}` : ''}` }}
-                                  accessibilityHint={isSelecting ? t('ingredient.selectionHint') : isQueued ? t('ingredient.queuedHint') : t('ingredient.actionsHint')}
-                                  accessibilityState={{ disabled: isBusy || isChanging, ...(isSelecting ? { checked: selectedIds.includes(item.id) } : {}) }}
-                                  disabled={isBusy} interactionBlocked={isChanging}
-                                  onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
-                                  style={[styles.item, isSelecting && styles.selectableItem, isSelecting && selectedIds.includes(item.id) && styles.selectedItem]}>
-                                  {isSelecting ? selectedIds.includes(item.id) ? (
-                                    <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                                  ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
-                                  <View style={styles.itemDetails}>
-                                    <View style={styles.itemHeader}>
-                                      <View style={styles.itemTitle}>
-                                        <Text style={styles.itemName}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
-                                        {isQueued ? <Text style={styles.queuedBadge} accessible={false}>{t('queue.pending')}</Text> : null}
-                                      </View>
-                                      <Text style={[styles.expirationDate, item.expirationDate !== null && {
-                                        color: ingredientBadgeColors[expiration.isExpired ? 'expired' : expiration.isUrgent ? 'warning' : 'normal'],
-                                      }]}>{expiration.label}</Text>
-                                    </View>
-                                    {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
-                                  </View>
-                                </FeedbackPressable>
-                              );
-                            }} />
-                        )}
+                  <FeedbackPressable accessibilityRole={isSelecting ? 'checkbox' : 'button'}
+                    accessibilityLabel={t(isSelecting ? 'ingredient.selectItem' : 'ingredient.editItem', { name: item.name })}
+                    accessibilityValue={{ text: `${item.quantity}, ${expiration.label}${item.memo ? `, ${item.memo}` : ''}` }}
+                    accessibilityHint={isSelecting ? t('ingredient.selectionHint') : isQueued ? t('ingredient.queuedHint') : t('ingredient.actionsHint')}
+                    accessibilityState={{ disabled: isBusy, ...(isSelecting ? { checked: selectedIds.includes(item.id) } : {}) }}
+                    disabled={isBusy}
+                    onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
+                    style={[styles.item, isSelecting && styles.selectableItem, isSelecting && selectedIds.includes(item.id) && styles.selectedItem]}>
+                    {isSelecting ? selectedIds.includes(item.id) ? (
+                      <Image source={require('../../../../assets/selection-checked.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                    ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
+                    <View style={styles.itemDetails}>
+                      <View style={styles.itemHeader}>
+                        <View style={styles.itemTitle}>
+                          <Text style={styles.itemName}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
+                          {isQueued ? <Text style={styles.queuedBadge} accessible={false}>{t('queue.pending')}</Text> : null}
+                        </View>
+                        <Text style={[styles.expirationDate, item.expirationDate !== null && {
+                          color: ingredientBadgeColors[expiration.isExpired ? 'expired' : expiration.isUrgent ? 'warning' : 'normal'],
+                        }]}>{expiration.label}</Text>
                       </View>
-                      {secondary ? (
-                        <SelectionToolbar compact>
-                          <SelectionToolbarButton icon="checkbox-marked-circle-plus-outline"
-                            label={t(isImporting ? 'ingredient.importing' : 'ingredient.importHere')}
-                            disabled={isBusy || importTargets.length === 0} interactionBlocked={isChanging} onPress={importSelected} />
-                        </SelectionToolbar>
-                      ) : isSelecting ? (
-                        <SelectionToolbar>
-                          <SelectionToolbarButton icon="swap-horizontal" label={t('ingredient.enqueueLabel')} accessibilityLabel={t('ingredient.enqueueSelected')}
-                            disabled={selectedIngredients.length === 0 || isBusy} interactionBlocked={isChanging} onPress={enqueueSelectedIngredients} />
-                          <SelectionToolbarButton icon="sticker-check-outline" label={t('ingredient.consume')} accessibilityLabel={t('ingredient.consumeSelected')}
-                            disabled={selectedIngredients.length === 0 || isBusy} interactionBlocked={isChanging} onPress={() => requestRemoval('consume')} />
-                          <SelectionToolbarButton icon="trash-can-outline" label={t('common.delete')} accessibilityLabel={t('ingredient.deleteSelected')}
-                            disabled={selectedIngredients.length === 0 || isBusy} interactionBlocked={isChanging} destructive onPress={() => requestRemoval('delete')} />
-                        </SelectionToolbar>
-                      ) : null}
-                    </>
-                  ) : null}
-                </View>
+                      {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
+                    </View>
+                  </FeedbackPressable>
                 );
-              })}
-            </Animated.View>
+              }} />
+          )}
           </View>
+          {isSelecting ? (
+            <SelectionToolbar>
+              <SelectionToolbarButton icon="swap-horizontal" label={t('ingredient.enqueueLabel')} accessibilityLabel={t('ingredient.enqueueSelected')}
+                disabled={selectedIngredients.length === 0 || isBusy} onPress={enqueueSelectedIngredients} />
+              <SelectionToolbarButton icon="sticker-check-outline" label={t('ingredient.consume')} accessibilityLabel={t('ingredient.consumeSelected')}
+                disabled={selectedIngredients.length === 0 || isBusy} onPress={() => requestRemoval('consume')} />
+              <SelectionToolbarButton icon="trash-can-outline" label={t('common.delete')} accessibilityLabel={t('ingredient.deleteSelected')}
+                disabled={selectedIngredients.length === 0 || isBusy} destructive onPress={() => requestRemoval('delete')} />
+            </SelectionToolbar>
+          ) : null}
         </View>
-    </BottomSheet>
+      </BottomSheet>
+      <Modal visible={isImportOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={closeImport}
+        statusBarTranslucent navigationBarTranslucent>
+        <SafeAreaProvider>
+          <SafeAreaView style={styles.panel} edges={['top', 'left', 'right']} onAccessibilityEscape={closeImport}>
+            <View style={styles.header}>
+              <View style={styles.headerActions}>
+                <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                  accessibilityState={{ disabled: isBusy }} disabled={isBusy}
+                  onPress={closeImport} style={[styles.headerIconButton, styles.headerLeftButton]}>
+                  <Image source={require('../../../../assets/ingredient-close.svg')}
+                    style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
+                    tintColor={colors.text} accessible={false} />
+                </FeedbackPressable>
+                <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
+                  accessibilityState={{ selected: allImportItemsSelected, disabled: isBusy || importItems.length === 0 }}
+                  disabled={isBusy || importItems.length === 0}
+                  onPress={() => setImportIds(allImportItemsSelected ? [] : importItems.map(item => item.id))}
+                  style={styles.headerIconButton}>
+                  <Image source={require('../../../../assets/ingredient-select-all.svg')}
+                    style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
+                    tintColor={allImportItemsSelected ? colors.chilled : colors.text} accessible={false} />
+                </FeedbackPressable>
+              </View>
+              <View style={[styles.heading, styles.importHeading]}>
+                <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+                  style={styles.title}>{t('ingredient.import')}</Text>
+              </View>
+              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.importHere')}
+                accessibilityState={{ disabled: isBusy || importTargets.length === 0, busy: isImporting }}
+                disabled={isBusy || importTargets.length === 0}
+                onPress={importSelected}
+                style={[styles.headerIconButton, styles.headerRightButton]}>
+                {isImporting ? <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.importing')} /> :
+                  <Image source={require('../../../../assets/ingredient-register.svg')}
+                    style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
+                    tintColor={colors.text} accessible={false} />}
+              </FeedbackPressable>
+            </View>
+            <IconChipTabs tabs={importTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
+              activeTab={importSource} onChange={changeImportSource} interactionBlocked={isBusy} style={styles.importTabs} />
+            <View style={styles.pageContent}>
+              {importSource !== 'purchased' ? (
+                <IngredientMoveQueueList key={importSource} fullScreen ingredients={importSource === 'queue' ? queuedIngredients : unassignedIngredients}
+                  layout={layout} disabled={isBusy} selection={importSelection}
+                  getSourcePath={importSource === 'unassigned'
+                    ? id => getUnassignedIngredientSourcePath(unassignedIngredients.find(item => item.id === id), t) : undefined} />
+              ) : purchasedItems === undefined ? (
+                <View style={styles.feedback}>
+                  <ActivityIndicator color={colors.text} accessibilityLabel={t('ingredient.loading')} />
+                </View>
+              ) : purchasedItems === null ? (
+                <View style={styles.feedback}>
+                  <Text accessibilityRole="alert" style={styles.error}>{t('shopping.loadError')}</Text>
+                  <PrimaryButton label={t('common.retry')} onPress={reloadPurchasedItems}
+                    variant="secondary" style={styles.retryButton} />
+                </View>
+              ) : (
+                <PurchasedItemPicker disabled={isBusy} items={purchasedItems} selectedIds={importIds ?? []}
+                  onToggle={toggleImportItem} />
+              )}
+            </View>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </Modal>
+    </>
   );
 }
 
@@ -547,8 +490,6 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
     flex: 1,
     backgroundColor: colors.surface,
   },
-  headerViewport: { overflow: 'hidden' },
-  headerTrack: { flexDirection: 'row' },
   header: {
     ...getCompactHeaderStyles(mode).header,
   },
@@ -557,6 +498,7 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   headerIconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   headerLeftButton: { marginLeft: -COMPACT_HEADER_ICON_INSET },
   headerRightButton: { marginRight: -COMPACT_HEADER_ICON_INSET },
+  importHeading: { marginRight: HEADER_CONTENT_HEIGHT },
   headingWithActions: { marginLeft: HEADER_CONTENT_HEIGHT },
   headerActions: { flexDirection: 'row' },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
@@ -564,11 +506,8 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   selectableItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   selectedItem: { backgroundColor: colors.chilledBackground },
   itemDetails: { flex: 1, gap: spacing.xs },
-  content: { flex: 1, overflow: 'hidden' },
-  pageTrack: { flex: 1, flexDirection: 'row' },
-  page: { height: '100%' },
   pageContent: { flex: 1 },
-  importTabs: { justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  importTabs: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   feedback: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
   error: { color: colors.error, fontSize: 16, textAlign: 'center' },
   retryButton: { alignSelf: 'stretch' },
