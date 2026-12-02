@@ -244,6 +244,7 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
             </FeedbackPressable> : null}
           </View>
         </View>
+        <Text style={styles.tagHint}>{t(isTagSearch ? 'search.nameHint' : 'search.tagHint')}</Text>
         {hasError ? <View style={styles.feedback}>
           <Text style={styles.empty} accessibilityRole="alert">{t('ingredient.loadError')}</Text>
           <PrimaryButton label={t('common.retry')} onPress={loadIngredients} />
@@ -296,6 +297,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   list: { flex: 1 },
   feedback: { alignItems: 'center', paddingHorizontal: spacing.md },
+  tagHint: { color: colors.textMuted, fontSize: 13, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   summaryLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
