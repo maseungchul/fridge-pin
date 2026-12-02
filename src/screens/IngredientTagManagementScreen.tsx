@@ -178,14 +178,16 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
         {tags?.length && !loadError ? (
           <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
         ) : null}
-        {selectedIds && tags && !loadError ? (
+        {tags && !loadError ? (
           <View style={styles.selectionSummary}>
             <Text style={styles.selectionTotal}>{t('tag.selectionTotal', { total: tags.length })}</Text>
-            <View style={styles.selectionStatus}>
-              <Image source={require('../../assets/icon-check.svg')} style={styles.selectionStatusIcon}
-                contentFit="contain" tintColor={colors.chilled} accessible={false} />
-              <Text style={styles.selectedCount}>{t('tag.selectedCount', { count: selectedIds.size })}</Text>
-            </View>
+            {selectedIds ? (
+              <View style={styles.selectionStatus}>
+                <Image source={require('../../assets/icon-check.svg')} style={styles.selectionStatusIcon}
+                  contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                <Text style={styles.selectedCount}>{t('tag.selectedCount', { count: selectedIds.size })}</Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
         {error ? <Text accessibilityRole="alert" style={[styles.error, styles.saveError]}>{getErrorMessage(error.cause, t, t(error.message))}</Text> : null}
@@ -245,7 +247,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   content: { flexGrow: 1, padding: spacing.md },
   search: { flex: 0, marginHorizontal: spacing.md, marginTop: spacing.md },
   selectionSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
-    marginHorizontal: spacing.md, marginTop: spacing.sm, paddingVertical: spacing.xs,
+    marginHorizontal: spacing.md, marginTop: spacing.md, paddingVertical: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   selectionStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   selectionStatusIcon: { width: 14, height: 14 },
