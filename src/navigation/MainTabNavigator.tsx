@@ -30,6 +30,12 @@ export type MainTabParamList = {
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const allowTabLabelFontScaling = !(Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 13);
+const selectedTabIcons = {
+  Home: require('../../assets/tab-fridge-filled.svg'),
+  Shopping: require('../../assets/tab-shopping-filled.svg'),
+  More: require('../../assets/tab-more-filled.svg'),
+};
+
 const tabIcons = {
   Home: require('../../assets/tab-fridge.svg'),
   Search: require('../../assets/tab-search.svg'),
@@ -142,7 +148,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarIconStyle: styles.icon,
       tabBarIcon: ({ focused, color, size }) => (
         <View style={[styles.icon, focused && styles.selectedIcon]} pointerEvents="none">
-          <Image source={tabIcons[route.name]} style={[{ width: size, height: size }, route.name === 'Shopping' && styles.shoppingIcon]}
+          <Image source={focused && (route.name === 'Home' || route.name === 'Shopping' || route.name === 'More') ? selectedTabIcons[route.name] : tabIcons[route.name]} style={[{ width: size, height: size }, route.name === 'Shopping' && styles.shoppingIcon]}
             contentFit="contain" tintColor={pressedTab === route.name ? colors.chilled : color} accessible={false} />
         </View>
       ),
