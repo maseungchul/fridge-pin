@@ -5,7 +5,7 @@
  */
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MoreScreen } from '@/screens/MoreScreen';
-import { IngredientTagManagementScreen } from '@/screens/IngredientTagManagementScreen';
+import { IngredientTagManagementScreen, type TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
@@ -17,9 +17,10 @@ export type MoreStackParamList = {
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
 
-export function MoreStackNavigator({ onTabInteractionBlockedChange, onRefrigeratorDeleted }: {
+export function MoreStackNavigator({ onTabInteractionBlockedChange, onRefrigeratorDeleted, onTagSelectionModeChange }: {
   onTabInteractionBlockedChange: (blocked: boolean) => void;
   onRefrigeratorDeleted: (navigate: () => void) => void;
+  onTagSelectionModeChange: (actions: TagSelectionActions | null) => void;
 }) {
   const { colors } = useAppTheme();
   return (
@@ -33,7 +34,9 @@ export function MoreStackNavigator({ onTabInteractionBlockedChange, onRefrigerat
           onRefrigeratorDeleted={onRefrigeratorDeleted} />}
       </Stack.Screen>
       <Stack.Screen name="Settings" component={SettingsScreen} />
-      <Stack.Screen name="IngredientTags" component={IngredientTagManagementScreen} />
+      <Stack.Screen name="IngredientTags">
+        {props => <IngredientTagManagementScreen {...props} onSelectionModeChange={onTagSelectionModeChange} />}
+      </Stack.Screen>
     </Stack.Navigator>
   );
 }

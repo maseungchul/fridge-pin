@@ -46,10 +46,11 @@ export async function saveIngredientTag(db: SQLiteDatabase, input: string, tagId
   return { id, name };
 }
 
-export async function deleteIngredientTag(db: SQLiteDatabase, id: string) {
-  // 기본 연결에서 활성화된 외래 키가 연결 행을 함께 삭제한다.
-  const result = await db.runAsync('DELETE FROM tags WHERE id = ?;', id);
-  if (result.changes !== 1) throw new AppError('tag.missing');
+export async function deleteIngredientTags(db: SQLiteDatabase, ids: readonly string[]) {
+  if (ids.length === 0) return;
+  // 기본 연결의 외래 키로 태그 연결을 함께 삭제하고, 대상 수와 관계없이 한 번에 바인딩한다.
+  const result = await db.runAsync('DELETE FROM tags WHERE id IN (SELECT value FROM json_each(?));', JSON.stringify(ids));
+  if (ids.length === 1 && result.changes !== 1) throw new AppError('tag.missing');
 }
 
 export async function replaceIngredientTags(transaction: SQLiteDatabase, ingredientId: string, tagIds: readonly string[]) {

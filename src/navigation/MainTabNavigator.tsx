@@ -3,6 +3,7 @@
  * 냉장고·장보기·더보기를 공통 하단 탭으로 전환하고 선택한 탭의 아이콘 뒤를 녹색으로 강조한다.
  * 냉장고·재료·장보기 입력은 상위 Stack에서 열어 입력 중에는 탭을 표시하지 않는다.
  * 탭바에서 하단 안전 영역을 확보하고, 재료 패널·소비 기록 처리 중에는 탭 입력을 막는다.
+ * 장보기와 태그 관리에서 항목을 선택할 때는 하단 탭을 작업 도구막대로 전환한다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -14,6 +15,7 @@ import { Image } from 'expo-image';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { HomeScreen } from '@/screens/HomeScreen';
+import type { TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
 import { ShoppingScreen, type ShoppingSelectionActions } from '@/screens/ShoppingScreen';
 import { MoreStackNavigator } from '@/navigation/MoreStackNavigator';
 import { spacing, createThemedStyles } from '@/theme/tokens';
@@ -93,6 +95,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   };
   const [isTabInteractionBlocked, setIsTabInteractionBlocked] = useState(false);
   const [shoppingAction, setShoppingAction] = useState<ShoppingSelectionActions | null>(null);
+  const [tagAction, setTagAction] = useState<TagSelectionActions | null>(null);
   const [importRequest, setImportRequest] = useState<IngredientImportRequest | null>(null);
   const [pressedTab, setPressedTab] = useState<keyof MainTabParamList | null>(null);
   const clearDeletedRefrigerator = useRef<(() => void) | null>(null);
@@ -107,6 +110,10 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
     if (action) setPressedTab(null);
     setShoppingAction(action);
   }, []);
+  const handleTagSelectionChange = useCallback((action: TagSelectionActions | null) => {
+    if (action) setPressedTab(null);
+    setTagAction(action);
+  }, []);
 
   useEffect(() => {
     if (!isDeleteTransition || !navigateAfterDelete.current) return;
@@ -116,7 +123,13 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   }, [isDeleteTransition]);
 
   return (
-    <Tab.Navigator initialRouteName="Home" tabBar={props => shoppingAction ? (
+    <Tab.Navigator initialRouteName="Home" tabBar={props => tagAction && props.state.routes[props.state.index]?.name === 'More' ? (
+      <SelectionToolbar background="background">
+        <SelectionToolbarButton icon="trash-can-outline"
+          label={t('common.delete')}
+          disabled={tagAction.disabled} destructive onPress={tagAction.onDelete} />
+      </SelectionToolbar>
+    ) : shoppingAction ? (
       <SelectionToolbar background="background">
         <SelectionToolbarButton icon={shoppingAction.isUndo ? 'restore' : 'check-circle-outline'}
           label={t(shoppingAction.isUndo ? 'shopping.undoPurchase' : 'shopping.purchasedTab')}
@@ -205,7 +218,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
         },
       }} />
       <Tab.Screen name="More">
-        {() => <MoreStackNavigator onTabInteractionBlockedChange={setIsTabInteractionBlocked}
+        {() => <MoreStackNavigator onTabInteractionBlockedChange={setIsTabInteractionBlocked} onTagSelectionModeChange={handleTagSelectionChange}
           onRefrigeratorDeleted={navigate => {
             clearDeletedRefrigerator.current?.();
             navigateAfterDelete.current = navigate;
