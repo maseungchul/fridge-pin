@@ -144,7 +144,7 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
         ListHeaderComponent={queryKey && !exactTag ? (
           <FeedbackPressable accessibilityRole="button" disabled={isCreating} style={styles.row} onPress={() => void selectQuery()}>
             {isCreating ? <ActivityIndicator color={colors.text} />
-              : <Image source={require('../../../../assets/tag-add.svg')} style={{ width: 20, height: 20 }}
+              : <Image source={require('../../../../assets/tag-add.svg')} style={{ width: 24, height: 24 }}
                 contentFit="contain" tintColor={colors.text} accessible={false} />}
             <Text style={styles.action}>{t('tag.create', { name: query.trim() })}</Text>
           </FeedbackPressable>
