@@ -384,7 +384,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                 <View style={[styles.header, refrigerator && importRequest && styles.importGuideHeader]}>
                   {refrigerator && importRequest && importGuide ? (
                     <>
-                      <Image source={require('../../assets/icon-location.svg')} style={styles.importGuideIcon}
+                      <Image source={require('../../assets/icon-location-filled.svg')} style={styles.importGuideIcon}
                         contentFit="contain" tintColor={colors.chilled} accessible={false} />
                       <View style={styles.importGuideMessage} accessible accessibilityRole="text"
                         accessibilityLabel={importGuide.join(importSelectionLabel)} accessibilityLiveRegion="polite">
@@ -678,7 +678,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   headerText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   title: { ...getHeaderStyles(mode).title },
   importGuideHeader: { backgroundColor: mode === 'dark' ? '#263D31' : '#DFE8E0' },
-  importGuideIcon: { width: 22, height: 22, flexShrink: 0, marginRight: -4 },
+  importGuideIcon: { width: 26, height: 26, flexShrink: 0, marginRight: -4 },
   importGuideMessage: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   importGuideText: { flexShrink: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
   importGuideBadge: { maxWidth: '100%', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2,
