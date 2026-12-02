@@ -9,6 +9,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { SearchBar } from '@/components/SearchBar';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getIngredients, getUnassignedIngredients } from '@/db/ingredientRepository';
@@ -29,7 +30,6 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { TAG_ICON_GAP, createThemedStyles, spacing } from '@/theme/tokens';
 
 const SEARCH_DELAY_MS = 250;
-const SEARCH_ROW_HEIGHT = 46;
 const SEARCH_TEXT_LINE_HEIGHT = 22;
 const TAG_SEARCH_PREFIX = '# ';
 // 화면에는 아이콘을 보여주되, 백스페이스로 지울 수 있는 문자는 입력창에 남긴다.
@@ -216,33 +216,22 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
             <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
               contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
-          <View style={styles.searchBar}>
-            <Image source={require('../../assets/search.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-            <View style={styles.searchFields}>
-              {completedTagTerms.map((term, index) => (
+          <SearchBar inputRef={input} value={query} onChangeText={changeQuery} label={searchLabel}
+            autoFocus={Platform.OS !== "ios"}
+            onClear={() => changeQuery(isTagSearch && queryText ? TAG_SEARCH_MARKER : "")}
+            clearLabel={t(isTagSearch && !queryText && !completedTagTerms.length ? "search.exitTagMode" : "search.clear")}
+            leadingFields={completedTagTerms.map((term, index) => (
                 <View key={index} style={styles.searchTag}>
                   <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   <Text style={styles.searchTagText} numberOfLines={1}>{term}</Text>
                 </View>
               ))}
-              <View style={styles.activeSearchField}>
-                {isTagSearch ? <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }} contentFit="contain" tintColor={colors.chilled} accessible={false} /> : null}
-                <View style={[styles.inputContainer, isTagSearch && styles.tagInput]}>
-                  {isTagSearch && !queryText ? <Text pointerEvents="none" accessible={false} style={styles.tagPlaceholder}>{searchLabel}</Text> : null}
-                  <TextInput ref={input} value={query} onChangeText={changeQuery} style={[styles.input, isTagSearch && styles.tagInputText]}
-                    autoFocus={Platform.OS !== 'ios'} accessibilityLabel={searchLabel}
-                    placeholder={searchLabel} placeholderTextColor={mode === 'dark' ? '#89928E' : '#999999'}
-                    keyboardAppearance={mode} autoCorrect={false} returnKeyType="done" />
-                </View>
-              </View>
-            </View>
-            {query ? <FeedbackPressable iconFeedback accessibilityRole="button"
-              accessibilityLabel={t(isTagSearch && !queryText && !completedTagTerms.length ? 'search.exitTagMode' : 'search.clear')}
-              onPress={() => { changeQuery(isTagSearch && queryText ? TAG_SEARCH_MARKER : ''); input.current?.focus(); }}
-              style={styles.clearButton}>
-              <Image source={require('../../assets/clear-circle.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-            </FeedbackPressable> : null}
-          </View>
+            inputPrefix={isTagSearch ? <Image source={require("../../assets/tag-hash.svg")} style={{ width: 18, height: 18 }}
+              contentFit="contain" tintColor={colors.chilled} accessible={false} /> : null}
+            inputContainerStyle={isTagSearch && styles.tagInput} inputStyle={isTagSearch && styles.tagInputText}
+            inputOverlay={isTagSearch && !queryText ? (
+              <Text pointerEvents="none" accessible={false} style={styles.tagPlaceholder}>{searchLabel}</Text>
+            ) : null} />
         </View>
         <Text style={styles.tagHint}>{t(isTagSearch ? 'search.nameHint' : 'search.tagHint')}</Text>
         {hasError ? <View style={styles.feedback}>
@@ -316,20 +305,10 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   highlight: { fontWeight: '700', color: colors.chilled },
   highlightLine: { position: 'absolute', left: 0, right: 0, bottom: -3, height: 1.5, borderRadius: 1, backgroundColor: colors.chilled },
   tagHighlightLine: { bottom: -1 },
-  searchBar: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.sm,
-    backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
-  searchFields: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, rowGap: 4,
-    paddingVertical: (SEARCH_ROW_HEIGHT - SEARCH_TEXT_LINE_HEIGHT) / 2 },
   searchTag: { minHeight: SEARCH_TEXT_LINE_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP, maxWidth: '100%' },
   searchTagText: { flexShrink: 1, fontSize: 16, lineHeight: SEARCH_TEXT_LINE_HEIGHT, color: colors.chilled },
-  activeSearchField: { flexGrow: 1, flexBasis: 100, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  inputContainer: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  // 입력 글자의 기준선은 네이티브 한 줄 입력에 맡기고 검색 행 안에서 가운데에 둔다.
-  input: { height: SEARCH_TEXT_LINE_HEIGHT, color: colors.text, fontSize: 16,
-    paddingRight: spacing.sm, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' },
   tagInput: { marginLeft: TAG_ICON_GAP - spacing.sm },
   tagInputText: { color: colors.chilled },
   tagPlaceholder: { position: 'absolute', left: 0, color: mode === 'dark' ? '#83A590' : '#849C8C',
     fontSize: 16, lineHeight: SEARCH_TEXT_LINE_HEIGHT },
-  clearButton: { width: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
 }));

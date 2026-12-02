@@ -11,6 +11,7 @@ import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Pla
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
+import { SearchBar } from '@/components/SearchBar';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { deleteIngredientTag, getIngredientTagOptions, saveIngredientTag } from '@/db/ingredientTagRepository';
@@ -37,7 +38,6 @@ export function IngredientTagManagementScreen({ navigation }: NativeStackScreenP
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
   const saving = useRef(false);
-  const searchInput = useRef<TextInput>(null);
   const queryKey = normalizeIngredientSearchText(query);
   const visibleTags = queryKey ? tags?.filter(tag => normalizeIngredientSearchText(tag.name).includes(queryKey)) : tags;
 
@@ -106,20 +106,7 @@ export function IngredientTagManagementScreen({ navigation }: NativeStackScreenP
           <Text accessibilityRole="header" style={styles.title}>{t('tag.manageTitle')}</Text>
         </Pressable>
         {tags?.length && !loadError ? (
-          <View style={styles.search}>
-            <Image source={require('../../assets/search.svg')} style={{ width: 22, height: 22 }}
-              contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-            <View style={styles.searchFields}>
-              <TextInput ref={searchInput} style={styles.searchInput} value={query} onChangeText={setQuery}
-                accessibilityLabel={t('search.tagPlaceholder')} placeholder={t('search.tagPlaceholder')}
-                placeholderTextColor={mode === 'dark' ? '#89928E' : '#999999'} keyboardAppearance={mode} autoCorrect={false} returnKeyType="done" />
-            </View>
-            {query ? <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('search.clear')}
-              onPress={() => { setQuery(''); searchInput.current?.focus(); }} style={styles.clearButton}>
-              <Image source={require('../../assets/clear-circle.svg')} style={{ width: 22, height: 22 }}
-                contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-            </FeedbackPressable> : null}
-          </View>
+          <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
         ) : null}
         {error ? <Text accessibilityRole="alert" style={[styles.error, styles.saveError]}>{getErrorMessage(error.cause, t, t('tag.saveError'))}</Text> : null}
         <FlatList data={loadError ? [] : visibleTags ?? []} keyExtractor={tag => tag.id}
@@ -163,13 +150,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   backButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, marginLeft: -spacing.sm,
     alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   content: { flexGrow: 1, padding: spacing.md },
-  search: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-    marginHorizontal: spacing.md, marginTop: spacing.md, paddingLeft: spacing.sm,
-    backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
-  searchFields: { flex: 1, paddingVertical: 12 },
-  searchInput: { height: 22, paddingRight: spacing.sm, paddingVertical: 0, includeFontPadding: false,
-    textAlignVertical: 'center', color: colors.text, fontSize: 16 },
-  clearButton: { width: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  search: { flex: 0, marginHorizontal: spacing.md, marginTop: spacing.md },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   name: { flex: 1, minHeight: 44, paddingVertical: 0, color: colors.text, fontSize: 16 },
