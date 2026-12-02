@@ -227,10 +227,9 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   },
   item: { marginHorizontal: spacing.xs },
   button: { minHeight: 44, borderRadius: 18, paddingTop: 4, paddingBottom: 4, justifyContent: 'center' },
-  // 선택 배경 전체를 아이콘 슬롯에 넣어 아래 라벨과 겹치지 않게 한다.
   icon: { width: 50, height: 34, alignItems: 'center', justifyContent: 'center' },
   shoppingIcon: { width: 32, height: 32, transform: [{ translateY: -1 }] },
-  selectedIcon: { width: 46, height: 30, borderRadius: 15, backgroundColor: colors.chipSelected },
+  selectedIcon: { width: 46, height: 30 },
   label: { fontSize: 11, lineHeight: 13, fontWeight: '600', marginTop: 1, textAlign: 'center' },
   lightLabel: { fontWeight: '500' },
   selectedLightLabel: { fontWeight: '700' },
