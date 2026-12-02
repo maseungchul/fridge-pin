@@ -261,6 +261,13 @@ function importAction(sheet) {
     node.props.accessibilityLabel === defaultTranslate('ingredient.importHere')).props;
 }
 
+function confirmPlacement(fixture) {
+  const [title, message, buttons] = fixture.alerts.at(-1);
+  assert.equal(title, defaultTranslate('ingredient.confirmPlacement'));
+  assert.match(message, / › /);
+  return buttons.find(button => button.text === defaultTranslate('ingredient.confirmPlacementAction')).onPress();
+}
+
 test('홈 이동 대기 목록에서 고른 재료만 도면에서 선택한 칸으로 바로 이동한다', async t => {
   const fixture = createFixture();
   const otherQueued = { ...fixture.milk, id: 'other-queued' };
@@ -279,7 +286,12 @@ test('홈 이동 대기 목록에서 고른 재료만 도면에서 선택한 칸
   assert.deepEqual(importRequest, { source: 'queue', ids: [fixture.milk.id] });
 
   const choosingHome = await openHome(t, fixture, undefined, { importRequest, onImportRequestChange });
-  await selectSlot(fixture, choosingHome, 'right');
+  selectSlot(fixture, choosingHome, 'right');
+  assert.equal(move.mock.callCount(), 0);
+  fixture.alerts.at(-1)[2].find(button => button.style === 'cancel').onPress();
+  assert.equal(onImportRequestChange.mock.callCount(), 1);
+  selectSlot(fixture, choosingHome, 'right');
+  await confirmPlacement(fixture);
   assert.equal(move.mock.callCount(), 1);
   const [, movedItems, position] = move.mock.calls[0].arguments;
   assert.deepEqual(movedItems.map(item => item.id), [fixture.milk.id]);
@@ -310,20 +322,29 @@ test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 �
 
   const importRequest = onRequestIngredientImport.mock.calls[0].arguments[0];
   const home = await openHome(t, fixture, undefined, { importRequest });
-  const sheet = openSlot(t, fixture, home, 'left');
-  await waitForLoad();
-  const picker = find(sheet.render(), byType(fixture.PurchasedItemPicker)).props;
-  assert.deepEqual(picker.selectedIds, fixture.purchasedItems.map(item => item.id));
-  picker.onToggle(fixture.purchasedItems[1].id);
-  const { disabled, onPress } = importAction(sheet);
-  assert.equal(disabled, false);
-  await Promise.all([onPress(), onPress()]);
+  selectSlot(fixture, home, 'left');
+  assert.equal(register.mock.callCount(), 0);
+  await confirmPlacement(fixture);
   assert.equal(register.mock.callCount(), 1);
   const [, registrations, position] = register.mock.calls[0].arguments;
-  assert.deepEqual(registrations.map(({ item }) => item.id), [fixture.purchasedItems[0].id]);
+  assert.deepEqual(registrations.map(({ item }) => item.id), fixture.purchasedItems.map(item => item.id));
   assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 1 });
-  assert.equal(find(find(sheet.render(), byType('BottomSheet')).props.header, node =>
-    node.props.accessibilityLabel === defaultTranslate('ingredient.import')).props.disabled, false);
+  assert.equal(find(home.render(), byType(fixture.IngredientListSheet)), undefined);
+});
+
+test('위치 미지정에서 고른 재료를 도면의 칸에 바로 배치한다', async t => {
+  const fixture = createFixture();
+  const assign = t.mock.method(fixture.ingredientsDb, 'assignIngredients', async () => {});
+  const onImportRequestChange = t.mock.fn();
+  const ids = [fixture.unassigned.id];
+  const home = await openHome(t, fixture, undefined, { importRequest: { source: 'unassigned', ids }, onImportRequestChange });
+  selectSlot(fixture, home, 'right');
+  assert.equal(assign.mock.callCount(), 0);
+  await confirmPlacement(fixture);
+  assert.equal(assign.mock.callCount(), 1);
+  assert.deepEqual(assign.mock.calls[0].arguments.slice(1), [ids, { slotId: fixture.slot.id, drawerNumber: 2 }]);
+  assert.deepEqual(onImportRequestChange.mock.calls[0].arguments, [null]);
+  assert.equal(find(home.render(), byType(fixture.IngredientListSheet)), undefined);
 });
 
 test('한 칸으로 가져올 이동 대기·위치 미지정 재료를 각각 선택해 저장한다', async t => {

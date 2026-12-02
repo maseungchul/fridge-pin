@@ -23,7 +23,7 @@ import type { UnassignedIngredient } from '@/db/ingredientRepository';
 import { getShoppingItems, preparePurchasedIngredientRegistrations, registerPurchasedIngredients } from '@/db/shoppingRepository';
 import type { PurchasedShoppingItem } from '@/db/shoppingRepository';
 import type { FridgeLayout, SlotPosition, StorageMode } from '@/features/fridge/model/fridgeLayout';
-import type { Ingredient, IngredientImportRequest } from '@/features/ingredient/model/ingredient';
+import type { Ingredient } from '@/features/ingredient/model/ingredient';
 import { getIngredientExpirationStatus } from '@/features/ingredient/model/ingredient';
 import { getUnassignedIngredientSourcePath, IngredientMoveQueueList, useMoveQueueSelection } from '@/features/ingredient/components/IngredientMoveQueueList';
 import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueueProvider';
@@ -40,8 +40,6 @@ interface IngredientListSheetProps {
   layout: FridgeLayout;
   allIngredients: Ingredient[];
   unassignedIngredients: UnassignedIngredient[];
-  initialImport?: IngredientImportRequest | null;
-  onImportCompleted?: () => void;
   onClose: () => void;
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
@@ -63,9 +61,9 @@ const importTabs = [
 
 type ImportSource = (typeof importTabs)[number]['id'];
 
-export function IngredientListSheet({ position, storageMode, layout, allIngredients, unassignedIngredients, initialImport,
+export function IngredientListSheet({ position, storageMode, layout, allIngredients, unassignedIngredients,
   initialIndex, onIndexChange, onClose, onOpenForm, isFormOpen, formResultVersion, onDeleted, onConsumed, onMoved, onAssigned,
-  onRegistered, onImportCompleted }: IngredientListSheetProps) {
+  onRegistered }: IngredientListSheetProps) {
   const { mode, colors, ingredientBadgeColors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -73,14 +71,14 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
   const moveQueue = useIngredientMoveQueue();
-  const importSelection = useMoveQueueSelection(initialImport?.ids ?? []);
+  const importSelection = useMoveQueueSelection([]);
   const { selectedIds: importIds, setSelectedIds: setImportIds, toggleItem: toggleImportItem } = importSelection;
   const sheetRef = useRef<BottomSheetRef>(null);
   const formRequest = useRef<{ ingredient?: Ingredient } | null>(null);
   const deleting = useRef(false);
   const importing = useRef(false);
-  const [isImportOpen, setIsImportOpen] = useState(!!initialImport);
-  const [importSource, setImportSource] = useState<ImportSource>(initialImport?.source ?? 'queue');
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [importSource, setImportSource] = useState<ImportSource>('queue');
   const [purchasedItems, setPurchasedItems] = useState<PurchasedShoppingItem[] | null>();
   const [purchasedReloadCount, setPurchasedReloadCount] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -283,7 +281,6 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
         showToast(t('shopping.importRegistered', { count: registered.length }));
       }
       setReloadCount(count => count + 1);
-      if (initialImport?.source === importSource) onImportCompleted?.();
       setIsImportOpen(false);
     } catch (error) {
       const fallback = importSource === 'queue' ? 'queue.moveError'

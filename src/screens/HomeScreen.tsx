@@ -22,13 +22,15 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { useToast } from '@/components/ToastProvider';
 import { getRefrigerator } from '@/db/refrigeratorRepository';
-import { deleteUnassignedIngredients, getIngredients, getUnassignedIngredients, moveIngredients } from '@/db/ingredientRepository';
+import { assignIngredients, deleteUnassignedIngredients, getIngredients, getUnassignedIngredients, moveIngredients } from '@/db/ingredientRepository';
 import type { UnassignedIngredient } from '@/db/ingredientRepository';
+import { getShoppingItems, preparePurchasedIngredientRegistrations, registerPurchasedIngredients } from '@/db/shoppingRepository';
+import type { PurchasedShoppingItem } from '@/db/shoppingRepository';
 import { FridgeStructurePreview } from '@/features/fridge/components/FridgeStructurePreview';
 import { FridgeIngredientLegend } from '@/features/fridge/components/FridgeIngredientLegend';
 import { FridgeFocusView, FridgeInteriorMap, useFridgeFocus } from '@/features/fridge/components/FridgeInteriorMap';
 import type { FridgeFocusPhase } from '@/features/fridge/components/FridgeInteriorMap';
-import { getDraftLayout } from '@/features/fridge/model/fridgeLayout';
+import { getDraftLayout, getIngredientLocationPath } from '@/features/fridge/model/fridgeLayout';
 import type { Refrigerator } from '@/features/fridge/model/fridgeLayout';
 import { IngredientListSheet } from '@/features/ingredient/components/IngredientListSheet';
 import { ConsumedIngredientsScreen } from '@/screens/ConsumedIngredientsScreen';
@@ -40,7 +42,7 @@ import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import { FRIDGE_HEADER_BUTTON_SIZE } from '@/features/fridge/components/fridgeDiagramLayout';
 import { getFridgeToolbarStyles } from '@/features/fridge/components/fridgeToolbarStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
-import { getErrorMessage } from '@/i18n/errors';
+import { AppError, getErrorMessage } from '@/i18n/errors';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 
 type HomeScreenProps = CompositeScreenProps<
@@ -109,8 +111,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const [hasUnseenConsumed, setHasUnseenConsumed] = useState<boolean | null>(null);
   const consumedBadgeWrite = useRef(Promise.resolve());
   const [openLocationList, setOpenLocationList] = useState<'queue' | 'unassigned' | null>(null);
-  const movingQueued = useRef(false);
-  const [isMovingQueued, setIsMovingQueued] = useState(false);
+  const savingPlacement = useRef(false);
+  const [isSavingPlacement, setIsSavingPlacement] = useState(false);
   const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
   const [isToolbarChanging, setIsToolbarChanging] = useState(false);
   const [toolbarWidth, setToolbarWidth] = useState(0);
@@ -126,7 +128,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     toolbarScroll.current = node;
     if (!node) toolbarInitiallyScrolled.current = false;
   }, []);
-  const isFocusBlocked = useCallback(() => toolbarChanging.current || movingQueued.current, []);
+  const isFocusBlocked = useCallback(() => toolbarChanging.current || savingPlacement.current, []);
   const isSheetOpen = isIngredientListOpen || openLocationList !== null || isConsumedOpen;
   const queuedIngredients = queuedIds.flatMap(id => ingredients.find(ingredient => ingredient.id === id) ?? []);
   const hasQueuedIngredients = queuedIngredients.length > 0;
@@ -246,9 +248,9 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
 
   // 네이티브 패널이 열린 동안에만 배경 탭의 조작을 막는다.
   useEffect(() => {
-    onTabInteractionBlockedChange?.(isSheetOpen || isMovingQueued);
+    onTabInteractionBlockedChange?.(isSheetOpen || isSavingPlacement);
     return () => onTabInteractionBlockedChange?.(false);
-  }, [isMovingQueued, isSheetOpen, onTabInteractionBlockedChange]);
+  }, [isSavingPlacement, isSheetOpen, onTabInteractionBlockedChange]);
 
   // 도면의 크기·스크롤은 유지하고 떠 있는 도구 버튼만 가로로 전환한다.
   useEffect(() => {
@@ -272,7 +274,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     if (!activeFocus || openLocationList) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (ingredientFormPending.current) return false;
-      if (toolbarChanging.current || movingQueued.current) return true;
+      if (toolbarChanging.current || savingPlacement.current) return true;
       if (isLegendOpen) setIsLegendOpen(false);
       else if (isIngredientListOpen) closeIngredientList();
       else closeFocusedArea();
@@ -292,7 +294,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
   const selectedPosition = layout?.positions.find(position => position.id === selectedSlot?.positionId
     && position.areaId === selectedAreaId);
   const isToolbarAvailable = !!refrigerator && (!isLoading || (hasLoaded && !showLoading)) && !error;
-  const isOverlayOpen = isSheetOpen || isLegendOpen || isMovingQueued;
+  const isOverlayOpen = isSheetOpen || isLegendOpen || isSavingPlacement;
   const isToolbarBlocked = isLoading || focusPhase === 'opening' || focusPhase === 'closing' || isToolbarChanging;
   const canUseToolbar = isToolbarExpanded && !isToolbarBlocked && !isOverlayOpen;
   const importGuide = importRequest ? t('ingredient.importChoosePosition', { selection: '{selection}' }).split('{selection}') : null;
@@ -306,28 +308,55 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
     setIngredients(current => current.map(item => moved.find(ingredient => ingredient.id === item.id) ?? item));
   }
 
-  /** 이동 대기 목록에서 고른 재료는 도면에서 칸을 누르는 순간 저장한다. */
-  async function moveQueuedToPosition(ids: string[], destination: Pick<Ingredient, 'slotId' | 'drawerNumber'>) {
+  function applyAssignedIngredients(assigned: Ingredient[]) {
+    const ids = new Set(assigned.map(item => item.id));
+    setUnassignedIngredients(current => current.filter(item => !ids.has(item.id)));
+    applyRegisteredIngredients(assigned);
+  }
+
+  function applyRegisteredIngredients(registered: Ingredient[]) {
+    setIngredients(current => [...current, ...registered]);
+  }
+
+  /** 확인한 목적지에 목록에서 먼저 고른 항목을 저장한다. */
+  async function placeSelectedItems({ source, ids }: IngredientImportRequest, destination: Pick<Ingredient, 'slotId' | 'drawerNumber'>) {
     const selectedIds = new Set(ids);
-    const targets = queuedIngredients.filter(item => selectedIds.has(item.id)
-      && (item.slotId !== destination.slotId || item.drawerNumber !== destination.drawerNumber));
-    if (targets.length === 0) {
-      Alert.alert(t('common.info'), t('queue.importEmpty'));
-      return;
-    }
-    movingQueued.current = true;
-    setIsMovingQueued(true);
+    savingPlacement.current = true;
+    setIsSavingPlacement(true);
     try {
-      const moved = await moveIngredients(db, targets, destination);
-      applyMovedIngredients(moved);
-      for (const item of moved) removeFromQueue(item.id);
+      if (source === 'queue') {
+        const targets = queuedIngredients.filter(item => selectedIds.has(item.id)
+          && (item.slotId !== destination.slotId || item.drawerNumber !== destination.drawerNumber));
+        if (targets.length === 0) {
+          Alert.alert(t('common.info'), t('queue.importEmpty'));
+          return;
+        }
+        const moved = await moveIngredients(db, targets, destination);
+        applyMovedIngredients(moved);
+        for (const item of moved) removeFromQueue(item.id);
+        showToast(t('queue.moved', { count: moved.length }));
+      } else if (source === 'unassigned') {
+        await assignIngredients(db, ids, destination);
+        const assigned = unassignedIngredients.filter(item => selectedIds.has(item.id))
+          .map(({ id, name, quantity, memo, expirationDate }) => ({ id, name, quantity, memo, expirationDate, ...destination }));
+        applyAssignedIngredients(assigned);
+        showToast(t('unassigned.assigned', { count: assigned.length }));
+      } else {
+        const items = (await getShoppingItems(db)).filter((item): item is PurchasedShoppingItem =>
+          item.purchasedAt !== null && selectedIds.has(item.id));
+        if (items.length !== selectedIds.size) throw new AppError('shopping.importMissing');
+        const registered = await registerPurchasedIngredients(db, preparePurchasedIngredientRegistrations(items), destination);
+        applyRegisteredIngredients(registered);
+        showToast(t('shopping.importRegistered', { count: registered.length }));
+      }
       onImportRequestChange(null);
-      showToast(t('queue.moved', { count: moved.length }));
     } catch (cause) {
-      Alert.alert(t('common.error'), getErrorMessage(cause, t, t('queue.moveError')));
+      const fallback = source === 'queue' ? 'queue.moveError'
+        : source === 'unassigned' ? 'unassigned.assignError' : 'ingredient.saveError';
+      Alert.alert(t('common.error'), getErrorMessage(cause, t, t(fallback)));
     } finally {
-      movingQueued.current = false;
-      setIsMovingQueued(false);
+      savingPlacement.current = false;
+      setIsSavingPlacement(false);
     }
   }
 
@@ -423,12 +452,20 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                 markedPositionId={focusPhase === 'open' ? markedPositionId ?? undefined : undefined}
                 scrollHintBlocked={isOverlayOpen || isToolbarChanging}
                 onSelectSlot={(areaId, index, positionId) => {
-                  if (focusPhase !== 'open' || isOverlayOpen || toolbarChanging.current || movingQueued.current) return;
+                  if (focusPhase !== 'open' || isOverlayOpen || toolbarChanging.current || savingPlacement.current) return;
                   const position = layout?.positions.find(item => item.id === positionId && item.areaId === areaId);
                   if (!position) return;
                   setMarkedPositionId(null);
-                  if (importRequest?.source === 'queue') {
-                    return moveQueuedToPosition(importRequest.ids, { slotId: position.slotId, drawerNumber: position.drawerNumber ?? 0 });
+                  if (importRequest && layout) {
+                    const destination = { slotId: position.slotId, drawerNumber: position.drawerNumber ?? 0 } as const;
+                    const path = getIngredientLocationPath(layout, destination, t);
+                    if (!path) return;
+                    savingPlacement.current = true;
+                    Alert.alert(t('ingredient.confirmPlacement'), path.join(' › '), [
+                      { text: t('common.cancel'), style: 'cancel', onPress: () => { savingPlacement.current = false; } },
+                      { text: t('ingredient.confirmPlacementAction'), onPress: () => placeSelectedItems(importRequest, destination) },
+                    ], { cancelable: false });
+                    return;
                   }
                   setSelectedAreaId(areaId);
                   setSelectedSlot({ index, positionId });
@@ -550,8 +587,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
           }} /> : null}
         {isIngredientListOpen && focusPhase === 'open' && selectedPosition && layout ? (
           <IngredientListSheet key={selectedPosition.id} position={selectedPosition} layout={layout} allIngredients={ingredients}
-            unassignedIngredients={unassignedIngredients} initialImport={importRequest}
-            onImportCompleted={() => onImportRequestChange(null)}
+            unassignedIngredients={unassignedIngredients}
             storageMode={refrigerator?.rows.flatMap(row => row.compartments).find(body => body.id === selectedPosition.areaId || body.doorIds.includes(selectedPosition.areaId))?.storageMode}
             initialIndex={ingredientListIndex} onIndexChange={setIngredientListIndex}
             isFormOpen={isIngredientFormOpen} formResultVersion={ingredientFormResultVersion}
@@ -569,12 +605,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
             onDeleted={ingredientId => setIngredients(current => current.filter(item => item.id !== ingredientId))}
             onConsumed={markConsumedAsUnseen}
             onMoved={applyMovedIngredients}
-            onAssigned={assigned => {
-              const ids = new Set(assigned.map(item => item.id));
-              setUnassignedIngredients(current => current.filter(item => !ids.has(item.id)));
-              setIngredients(current => [...current, ...assigned]);
-            }}
-            onRegistered={registered => setIngredients(current => [...current, ...registered])}
+            onAssigned={applyAssignedIngredients}
+            onRegistered={applyRegisteredIngredients}
             onClose={closeIngredientList} />
         ) : null}
       </View>

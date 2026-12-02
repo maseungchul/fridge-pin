@@ -253,6 +253,8 @@ export const ja: Record<keyof typeof ko, string> = {
   'ingredient.importing': 'この区画に入れています',
   'ingredient.importChoosePosition': '{selection}の収納場所を選んでください。',
   'ingredient.importSelectionCount': '「{source}」で選んだ{count}件',
+  'ingredient.confirmPlacement': 'この区画に入れますか？',
+  'ingredient.confirmPlacementAction': '入れる',
   'ingredient.select': '選択',
   'ingredient.selectAll': 'すべて選択/解除',
   'ingredient.cancelSelection': '選択をキャンセル',

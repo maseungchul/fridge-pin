@@ -251,6 +251,8 @@ export const ko = {
   'ingredient.importing': '이 칸에 넣는 중',
   'ingredient.importChoosePosition': '{selection}의 수납 장소를 선택하세요.',
   'ingredient.importSelectionCount': '{source} {count}건',
+  'ingredient.confirmPlacement': '이 칸에 넣을까요?',
+  'ingredient.confirmPlacementAction': '넣기',
   'ingredient.select': '선택',
   'ingredient.selectAll': '전체 선택/해제',
   'ingredient.cancelSelection': '선택 취소',
