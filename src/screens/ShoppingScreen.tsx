@@ -190,7 +190,6 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
       ) : (
         <>
         <ListCountSummary total={items.length}
-          label={t(isPlannedTab ? 'shopping.plannedCount' : 'shopping.purchasedCount', { count: items.length })}
           selectedCount={isSelecting ? selectedIds.length : undefined} />
         <FlatList
           data={items} extraData={selectedIds} keyExtractor={item => item.id} indicatorStyle={mode === 'dark' ? 'white' : 'black'}

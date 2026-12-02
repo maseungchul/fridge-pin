@@ -8,9 +8,8 @@ import { useTranslation } from '@/i18n/LanguageProvider';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { createThemedStyles, spacing } from '@/theme/tokens';
 
-export function ListCountSummary({ total, label, selectedCount }: {
+export function ListCountSummary({ total, selectedCount }: {
   total: number;
-  label: string;
   selectedCount?: number;
 }) {
   const { t } = useTranslation();
@@ -28,7 +27,7 @@ export function ListCountSummary({ total, label, selectedCount }: {
           <Text style={styles.selectedCount}>{t('common.selectedCount', { count: selectedCount })}</Text>
         </View>
       ) : null}
-      <Text style={styles.total}>{label}</Text>
+      <Text style={styles.total}>{t('common.totalCount', { count: total })}</Text>
     </View>
   );
 }

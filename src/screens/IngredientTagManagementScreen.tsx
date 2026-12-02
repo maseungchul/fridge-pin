@@ -181,7 +181,7 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
           <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
         ) : null}
         {tags && !loadError ? (
-          <ListCountSummary total={tags.length} label={t('tag.selectionTotal', { total: tags.length })} selectedCount={selectedIds?.size} />
+          <ListCountSummary total={tags.length} selectedCount={selectedIds?.size} />
         ) : null}
         {error ? <Text accessibilityRole="alert" style={[styles.error, styles.saveError]}>{getErrorMessage(error.cause, t, t(error.message))}</Text> : null}
         <FlatList data={loadError ? [] : visibleTags ?? []} extraData={selectedIds} keyExtractor={tag => tag.id}

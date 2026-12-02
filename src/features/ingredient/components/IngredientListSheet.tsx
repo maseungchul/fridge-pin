@@ -370,7 +370,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
               showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
               scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (isSelecting ? 0 : insets.bottom), left: 0, right: spacing.xs }}
               style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.emptyList : undefined, { paddingBottom: isSelecting ? 0 : insets.bottom }]}
-              ListHeaderComponent={<ListCountSummary total={ingredients.length} label={t('ingredient.listCount', { count: ingredients.length })}
+              ListHeaderComponent={<ListCountSummary total={ingredients.length}
                 selectedCount={isSelecting ? selectedIngredients.length : undefined} />}
               ListEmptyComponent={
                 <EmptyListState storageMode={storageMode} message={t('ingredient.emptyTitle')} description={t('ingredient.emptyDescription')} />

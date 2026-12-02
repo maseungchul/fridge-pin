@@ -34,8 +34,8 @@ test('사용자가 입력한 문구는 재번역하거나 치환식을 다시 �
   const message = t('ingredient.deleteConfirm', { name });
   assert(message.includes(`「${name}」`));
   assert.equal((message.match(/\{days\}/g) ?? []).length, 1);
-  assert.equal(t('queue.title', { count: 0 }), '移動待ち 0件');
-  assert.equal(t('queue.title', { count: 125 }), '移動待ち 125件');
+  assert.equal(t('common.totalCount', { count: 0 }), '全0件');
+  assert.equal(t('common.totalCount', { count: 125 }), '全125件');
 });
 
 test('위치 이름만 일본어로 생성하고 사용자 이름·재료·위치 식별자와 원본 초안은 보존한다', () => {

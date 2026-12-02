@@ -144,7 +144,7 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
   return (
     <>
       {onRemove ? (
-        <ListCountSummary total={ingredients.length} label={t(unassigned ? 'unassigned.title' : 'queue.title', { count: ingredients.length })}
+        <ListCountSummary total={ingredients.length}
           selectedCount={selectedIds ? targets.length : undefined} />
       ) : null}
       <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
