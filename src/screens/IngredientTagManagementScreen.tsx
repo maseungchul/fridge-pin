@@ -178,7 +178,7 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
         {tags?.length && !loadError ? (
           <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
         ) : null}
-        {tags && !loadError ? (
+        {tags?.length && !loadError ? (
           <View style={styles.selectionSummary}>
             <Text style={styles.selectionTotal}>{t('tag.selectionTotal', { total: tags.length })}</Text>
             {selectedIds ? (
