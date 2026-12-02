@@ -157,12 +157,12 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
           const selected = selectedIds.has(item.id);
           return (
             <FeedbackPressable accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: isCreating }}
-              feedback="none" disabled={isCreating} style={[styles.row, styles.tagRow, selected && styles.selected]}
+              disabled={isCreating} style={[styles.row, styles.tagRow]}
               onPress={() => toggleTag(item.id)}>
+              <SelectionCheck selected={selected} variant="circle" />
               <Image source={require('../../../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }}
                 contentFit="contain" tintColor={colors.textMuted} accessible={false} />
               <Text style={styles.name}>{item.name}</Text>
-              <SelectionCheck selected={selected} />
             </FeedbackPressable>
           );
         }} />
@@ -184,7 +184,6 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   sectionTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600', paddingTop: spacing.md, paddingBottom: spacing.xs },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP, paddingHorizontal: spacing.sm, borderRadius: 10 },
   tagRow: { marginVertical: 2 },
-  selected: { backgroundColor: colors.sageLight },
   name: { flex: 1, color: colors.text, fontSize: 16 },
   empty: { padding: spacing.md, textAlign: 'center', color: colors.textMuted },
   error: { marginHorizontal: spacing.md, marginBottom: spacing.xs, color: colors.error },

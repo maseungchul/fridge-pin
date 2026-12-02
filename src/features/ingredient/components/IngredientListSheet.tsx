@@ -386,7 +386,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                     accessibilityState={{ disabled: isBusy, ...(isSelecting ? { checked: selectedIds.includes(item.id) } : {}) }}
                     disabled={isBusy}
                     onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
-                    style={[styles.item, isSelecting && styles.selectableItem, isSelecting && selectedIds.includes(item.id) && styles.selectedItem]}>
+                    style={[styles.item, isSelecting && styles.selectableItem]}>
                     {isSelecting ? selectedIds.includes(item.id) ? (
                       <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                     ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
@@ -506,7 +506,6 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   selectableItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  selectedItem: { backgroundColor: colors.chilledBackground },
   itemDetails: { flex: 1, gap: spacing.xs },
   pageContent: { flex: 1 },
   importTabs: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
@@ -515,7 +514,7 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
   retryButton: { alignSelf: 'stretch' },
   list: { flex: 1 },
   emptyList: { flexGrow: 1, justifyContent: 'center' },
-  item: { paddingHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.xs,
+  item: { marginHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   itemTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

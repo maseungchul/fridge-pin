@@ -21,7 +21,6 @@ export function ListCountSummary({ total, label, selectedCount }: {
 
   return (
     <View style={styles.summary}>
-      <Text style={styles.total}>{label}</Text>
       {selectedCount !== undefined ? (
         <View style={styles.selection}>
           <Image source={require('../../assets/icon-check.svg')} style={styles.icon}
@@ -29,15 +28,16 @@ export function ListCountSummary({ total, label, selectedCount }: {
           <Text style={styles.selectedCount}>{t('common.selectedCount', { count: selectedCount })}</Text>
         </View>
       ) : null}
+      <Text style={styles.total}>{label}</Text>
     </View>
   );
 }
 
 const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
-  summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     marginHorizontal: spacing.md, marginTop: spacing.md, paddingVertical: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  total: { color: colors.textMuted, fontSize: 13 },
+  total: { marginLeft: 'auto', color: colors.textMuted, fontSize: 13 },
   selection: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   icon: { width: 14, height: 14 },
   selectedCount: { color: colors.chilled, fontSize: 13, fontWeight: '700' },

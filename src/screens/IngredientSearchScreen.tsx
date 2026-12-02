@@ -290,7 +290,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   summaryLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
-  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
+  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   resultDetails: { flex: 1, minWidth: 0 },
   resultText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },

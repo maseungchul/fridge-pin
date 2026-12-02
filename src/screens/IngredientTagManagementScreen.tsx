@@ -14,6 +14,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SearchBar } from '@/components/SearchBar';
 import { ListCountSummary } from '@/components/ListCountSummary';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
+import { SelectionCheck } from '@/components/SelectionCheck';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { deleteIngredientTags, getIngredientTagOptions, saveIngredientTag } from '@/db/ingredientTagRepository';
 import type { IngredientTag } from '@/features/ingredient/model/ingredient';
@@ -203,13 +204,9 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
             return selectedIds ? (
               <FeedbackPressable accessibilityRole="checkbox" accessibilityLabel={tag.name}
                 accessibilityState={{ checked: selectedIds.has(tag.id), disabled: busy }}
-                disabled={busy} feedback="none" style={[styles.row, styles.selectableRow]}
+                disabled={busy} style={[styles.row, styles.selectableRow]}
                 onPress={() => toggleTagSelection(tag.id)}>
-                {selectedIds.has(tag.id) ? <View pointerEvents="none" style={styles.selectionBackground} /> : null}
-                {selectedIds.has(tag.id) ? (
-                  <Image source={require('../../assets/selection-checked-filled.svg')} style={styles.selectionIcon}
-                    contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                ) : <View style={styles.selectionIcon}><View style={styles.selectionCircle} /></View>}
+                <SelectionCheck selected={selectedIds.has(tag.id)} variant="circle" />
                 <View style={styles.tagContent}>
                   {tagIcon}
                   <Text style={styles.selectedName}>{tag.name}</Text>
@@ -244,10 +241,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   selectionButton: { marginLeft: 'auto' },
   selectableRow: { gap: spacing.sm },
-  selectionBackground: { position: 'absolute', top: 0, bottom: 0, left: -spacing.md, right: -spacing.md,
-    backgroundColor: colors.chilledBackground },
-  selectionIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   tagContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP },
   selectedName: { flex: 1, color: colors.text, fontSize: 16 },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.md },

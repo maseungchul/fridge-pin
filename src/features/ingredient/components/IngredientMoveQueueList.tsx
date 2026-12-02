@@ -16,7 +16,6 @@ import type { UnassignedIngredient } from '@/db/ingredientRepository';
 import { getIngredientLocationPath } from '@/features/fridge/model/fridgeLayout';
 import type { FridgeLayout } from '@/features/fridge/model/fridgeLayout';
 import { IngredientLocationBreadcrumb } from '@/features/ingredient/components/IngredientLocationBreadcrumb';
-import { IngredientListCountBadge } from '@/features/ingredient/components/IngredientListCountBadge';
 import type { Ingredient } from '@/features/ingredient/model/ingredient';
 import { getIngredientExpirationStatus } from '@/features/ingredient/model/ingredient';
 import { spacing, createThemedStyles } from '@/theme/tokens';
@@ -60,7 +59,6 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
   const { t } = useTranslation();
   const { selectedIds, setSelectedIds } = selection;
   const allSelected = ingredients.length > 0 && ingredients.every(item => selectedIds?.includes(item.id));
-  const count = ingredients.length;
   const title = t(unassigned ? 'unassigned.label' : 'queue.pending');
 
   return (
@@ -73,11 +71,8 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
           <Image source={selectedIds ? require('../../../../assets/ingredient-select-all.svg') : require('../../../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
       </View>
-      <View accessible accessibilityRole="header"
-        accessibilityLabel={count > 0 ? t(unassigned ? 'unassigned.title' : 'queue.title', { count }) : title}
-        style={styles.titleGroup}>
+      <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleGroup}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>{title}</Text>
-        {count > 0 ? <IngredientListCountBadge count={count} /> : null}
       </View>
       <View style={styles.headerRight}>
         {selectedIds ? (
@@ -179,9 +174,9 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
           return selectedIds ? (
             <FeedbackPressable accessibilityRole="checkbox" accessibilityLabel={t('ingredient.selectItem', { name: item.name })}
               accessibilityHint={section.title} accessibilityValue={{ text: `${item.quantity}, ${expiration.label}` }}
-              accessibilityState={{ checked, disabled }} disabled={disabled} feedback="none"
+              accessibilityState={{ checked, disabled }} disabled={disabled}
               onPress={() => toggleItem(item.id)}
-              style={[styles.item, checked && styles.selectedItem]}>
+              style={styles.item}>
               <View style={styles.selectionCircleContainer}>
                 {checked ? <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   : <View style={styles.selectionCircle} />}
@@ -211,7 +206,7 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
 const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   header: { ...getCompactHeaderStyles(mode).header, gap: 0 },
   title: { ...getCompactHeaderStyles(mode).title, flexShrink: 1, textAlign: 'center' },
-  titleGroup: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
+  titleGroup: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   headerLeft: { flexDirection: 'row', marginLeft: -COMPACT_HEADER_ICON_INSET },
   headerRight: { width: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET, alignItems: 'flex-end' },
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
@@ -220,13 +215,12 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   firstQueueSection: { paddingTop: spacing.md },
   sectionSpacing: { paddingTop: spacing.lg },
   guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   labels: { flex: 1, gap: spacing.xs },
   name: { color: colors.text, fontSize: 16 },
   quantity: { color: colors.text, fontSize: 14 },
   detail: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
-  selectedItem: { backgroundColor: colors.chilledBackground },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   empty: { flexGrow: 1, justifyContent: 'center' },

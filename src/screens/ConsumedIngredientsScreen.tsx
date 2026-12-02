@@ -212,7 +212,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
                   disabled={isBusy} onPress={() => {
                     if (!busy.current) setSelectedIds(current => current.includes(item.id)
                       ? current.filter(id => id !== item.id) : [...current, item.id]);
-                  }} style={[styles.item, checked && styles.checkedItem]}>
+                  }} style={styles.item}>
                   {checked ? (
                     <Image source={require('../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View>}
@@ -247,9 +247,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   feedback: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
   error: { color: colors.error, fontSize: 16, textAlign: 'center' },
   retry: { alignSelf: 'stretch' },
-  item: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  item: { flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemContent: { flex: 1, gap: spacing.xs },
-  checkedItem: { backgroundColor: colors.chilledBackground },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   name: { color: colors.text, fontSize: 17, fontWeight: '600' },

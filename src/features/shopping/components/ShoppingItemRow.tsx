@@ -28,8 +28,8 @@ export function ShoppingItemRow({ item, selected, disabled = false, onPress }: S
       accessibilityLabel={onPress ? t(isSelectable ? 'shopping.selectItem' : 'shopping.editItem', { name: item.name }) : undefined}
       accessibilityValue={{ text: item.memo ? `${item.quantity}, ${item.memo}` : item.quantity }}
       accessibilityState={{ disabled, ...(isSelectable ? { checked: selected } : {}) }}
-      interactionBlocked={disabled || !onPress} feedback={isSelectable ? 'none' : 'default'}
-      onPress={onPress} style={[styles.item, isSelectable && styles.selectableItem, selected && styles.selectedItem]}>
+      interactionBlocked={disabled || !onPress}
+      onPress={onPress} style={[styles.item, isSelectable && styles.selectableItem]}>
       {isSelectable ? selected ? (
         <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }}
           contentFit="contain" tintColor={colors.chilled} accessible={false} />
@@ -44,10 +44,10 @@ export function ShoppingItemRow({ item, selected, disabled = false, onPress }: S
 
 const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   item: {
-    padding: spacing.md, gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    marginHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
   selectableItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  selectedItem: { backgroundColor: colors.chilledBackground },
   itemDetails: { flex: 1, gap: spacing.xs },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
