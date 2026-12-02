@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { EmptyListState } from '@/components/EmptyListState';
+import { ListCountSummary } from '@/components/ListCountSummary';
 import type { UnassignedIngredient } from '@/db/ingredientRepository';
 import { getIngredientLocationPath } from '@/features/fridge/model/fridgeLayout';
 import type { FridgeLayout } from '@/features/fridge/model/fridgeLayout';
@@ -147,6 +148,10 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
 
   return (
     <>
+      {onRemove ? (
+        <ListCountSummary total={ingredients.length} label={t(unassigned ? 'unassigned.title' : 'queue.title', { count: ingredients.length })}
+          selectedCount={selectedIds ? targets.length : undefined} />
+      ) : null}
       <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
         scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds && onRemove ? 0 : insets.bottom), left: 0, right: spacing.xs }}

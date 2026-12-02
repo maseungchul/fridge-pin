@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SearchBar } from '@/components/SearchBar';
+import { ListCountSummary } from '@/components/ListCountSummary';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { deleteIngredientTags, getIngredientTagOptions, saveIngredientTag } from '@/db/ingredientTagRepository';
@@ -178,17 +179,8 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
         {tags?.length && !loadError ? (
           <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
         ) : null}
-        {tags?.length && !loadError ? (
-          <View style={styles.selectionSummary}>
-            <Text style={styles.selectionTotal}>{t('tag.selectionTotal', { total: tags.length })}</Text>
-            {selectedIds ? (
-              <View style={styles.selectionStatus}>
-                <Image source={require('../../assets/icon-check.svg')} style={styles.selectionStatusIcon}
-                  contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                <Text style={styles.selectedCount}>{t('tag.selectedCount', { count: selectedIds.size })}</Text>
-              </View>
-            ) : null}
-          </View>
+        {tags && !loadError ? (
+          <ListCountSummary total={tags.length} label={t('tag.selectionTotal', { total: tags.length })} selectedCount={selectedIds?.size} />
         ) : null}
         {error ? <Text accessibilityRole="alert" style={[styles.error, styles.saveError]}>{getErrorMessage(error.cause, t, t(error.message))}</Text> : null}
         <FlatList data={loadError ? [] : visibleTags ?? []} extraData={selectedIds} keyExtractor={tag => tag.id}
@@ -246,13 +238,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   content: { flexGrow: 1, padding: spacing.md },
   search: { flex: 0, marginHorizontal: spacing.md, marginTop: spacing.md },
-  selectionSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
-    marginHorizontal: spacing.md, marginTop: spacing.md, paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  selectionStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  selectionStatusIcon: { width: 14, height: 14 },
-  selectedCount: { color: colors.chilled, fontSize: 13, fontWeight: '700' },
-  selectionTotal: { color: colors.textMuted, fontSize: 13 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   name: { flex: 1, minHeight: 44, paddingVertical: 0, color: colors.text, fontSize: 16 },

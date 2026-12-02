@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { EmptyListState } from '@/components/EmptyListState';
+import { ListCountSummary } from '@/components/ListCountSummary';
 import { IconChipTabs } from '@/components/IconChipTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { deleteShoppingItems, getShoppingItems, setShoppingItemsPurchased } from '@/db/shoppingRepository';
@@ -188,6 +189,9 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
         </View>
       ) : (
         <>
+        <ListCountSummary total={items.length}
+          label={t(isPlannedTab ? 'shopping.plannedCount' : 'shopping.purchasedCount', { count: items.length })}
+          selectedCount={isSelecting ? selectedIds.length : undefined} />
         <FlatList
           data={items} extraData={selectedIds} keyExtractor={item => item.id} indicatorStyle={mode === 'dark' ? 'white' : 'black'}
           contentContainerStyle={items.length === 0 ? styles.emptyList : styles.listContent}
