@@ -46,15 +46,16 @@ const tabIcons = {
 };
 
 /** 터치 영역을 유지하면서 탭의 아이콘과 라벨에 누름 효과를 표시한다. */
-function MainTabButton({ children, disabled, onTouchStart, onPressIn, onPressOut, onLongPress: _onLongPress, ...props }: BottomTabBarButtonProps) {
+function MainTabButton({ children, disabled, scaleOnPress, onTouchStart, onPressIn, onPressOut, onLongPress: _onLongPress,
+  ...props }: BottomTabBarButtonProps & { scaleOnPress: boolean }) {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: disabled ? 1 : scale.get() }],
+    transform: [{ scale: disabled || !scaleOnPress ? 1 : scale.get() }],
   }));
 
   useEffect(() => {
-    if (disabled) scale.set(1);
-  }, [disabled, scale]);
+    if (disabled || !scaleOnPress) scale.set(1);
+  }, [disabled, scale, scaleOnPress]);
 
   return (
     <Pressable {...props} disabled={disabled} android_ripple={undefined}
@@ -63,11 +64,11 @@ function MainTabButton({ children, disabled, onTouchStart, onPressIn, onPressOut
         onTouchStart?.(event);
       }}
       onPressIn={event => {
-        scale.set(withTiming(0.9, { duration: 100, reduceMotion: ReduceMotion.System }));
+        if (scaleOnPress) scale.set(withTiming(0.9, { duration: 100, reduceMotion: ReduceMotion.System }));
         onPressIn?.(event);
       }}
       onPressOut={event => {
-        scale.set(withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System }));
+        if (scaleOnPress) scale.set(withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System }));
         onPressOut?.(event);
       }}>
       <Animated.View pointerEvents="none" style={[{ alignSelf: 'stretch', alignItems: 'center' }, animatedStyle]}>
@@ -186,7 +187,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
         paddingRight: spacing.sm + insets.right,
       }],
       tabBarButton: props => (
-        <MainTabButton {...props} disabled={isTabInteractionBlocked}
+        <MainTabButton {...props} disabled={isTabInteractionBlocked} scaleOnPress={route.name !== 'More'}
           onPressIn={event => {
             setPressedTab(route.name);
             props.onPressIn?.(event);

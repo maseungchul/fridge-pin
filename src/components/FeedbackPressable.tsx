@@ -24,25 +24,26 @@ interface FeedbackPressableProps extends PressableProps {
 
 /** 활성 버튼의 터치 누름에 불투명도를 적용한다. */
 export function FeedbackPressable({ feedback = 'opacity', children, disabled, interactionBlocked = false, style,
-  onPressIn, onPressOut, scaleContentStyle, pressedScale = 0.98, contentStyle, leadingContent, trailingContent,
+  onPressIn, onPressOut, scaleContentStyle, pressedScale = 1, contentStyle, leadingContent, trailingContent,
   ...props }: FeedbackPressableProps) {
   const isDisabled = disabled || interactionBlocked;
   const scaleContent = scaleContentStyle !== undefined;
+  const animateScale = scaleContent && pressedScale !== 1;
   const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: isDisabled ? 1 : scale.get() }] }));
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: isDisabled || !animateScale ? 1 : scale.get() }] }));
 
   useEffect(() => {
-    if (isDisabled || !scaleContent) scale.set(1);
-  }, [isDisabled, scale, scaleContent]);
+    if (isDisabled || !animateScale) scale.set(1);
+  }, [isDisabled, scale, animateScale]);
 
   return (
     <>
       <Pressable {...props} disabled={isDisabled}
-        onPressIn={scaleContent ? event => {
+        onPressIn={animateScale ? event => {
           scale.set(withTiming(pressedScale, { duration: 100, reduceMotion: ReduceMotion.System }));
           onPressIn?.(event);
         } : onPressIn}
-        onPressOut={scaleContent ? event => {
+        onPressOut={animateScale ? event => {
           scale.set(withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System }));
           onPressOut?.(event);
         } : onPressOut}
