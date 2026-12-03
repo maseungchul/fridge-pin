@@ -143,6 +143,8 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
 
   return (
     <>
+      {showGuide && ingredients.length > 0
+        ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : null}
       {onRemove ? (
         <ListCountSummary total={ingredients.length}
           selectedCount={selectedIds ? targets.length : undefined} />
@@ -151,12 +153,10 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
         showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
         scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds && onRemove ? 0 : insets.bottom), left: 0, right: spacing.xs }}
         style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds && onRemove ? 0 : insets.bottom }]}
-        ListHeaderComponent={showGuide && ingredients.length > 0
-          ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : undefined}
         ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}
           description={t(unassigned ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
         renderSectionHeader={({ section }) => <View style={[styles.sectionHeader,
-          section === sections[0] ? !showGuide && styles.firstQueueSection : styles.sectionSpacing]}>
+          section === sections[0] ? styles.firstSection : styles.sectionSpacing]}>
           <IngredientLocationBreadcrumb path={section.path} sectionHeader />
         </View>}
         renderItem={({ item, section }) => {
@@ -212,9 +212,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
   sectionHeader: { paddingBottom: 4 },
-  firstQueueSection: { paddingTop: spacing.md },
+  firstSection: { paddingTop: spacing.md },
   sectionSpacing: { paddingTop: spacing.lg },
-  guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+  guide: { paddingHorizontal: spacing.md, paddingTop: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   selectableItem: { flexDirection: 'column', alignItems: 'stretch' },
   selectableDetails: { flex: 1 },
