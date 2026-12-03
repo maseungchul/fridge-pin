@@ -299,7 +299,7 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
               style={HOME_DOOR_CORNERS} />
           ) : null}
           {ingredientCounts && ingredientCounts.total > 0 ? (
-            <IngredientCountBadges counts={ingredientCounts} direction="horizontal" twoColumns={twoBadgeColumns}
+            <IngredientCountBadges counts={ingredientCounts} placement="center-left" direction="horizontal" twoColumns={twoBadgeColumns}
               style={{ left: DOOR_MODE_ART_INSET, right: DOOR_MODE_ART_INSET }} />
           ) : null}
           <DoorHandle horizontal={drawer} storageMode={storageMode} style={drawer ? styles.drawerHandle

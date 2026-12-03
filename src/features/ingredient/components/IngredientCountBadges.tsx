@@ -69,13 +69,13 @@ export function IngredientCountBadge({ count, kind }: {
 
 export function IngredientCountBadges({ counts, placement = 'center', direction = 'vertical', twoColumns = false, style }: {
   counts: IngredientCounts;
-  placement?: 'center' | 'top-left' | 'top-right';
+  placement?: 'center' | 'center-left' | 'top-left' | 'top-right';
   direction?: 'vertical' | 'horizontal';
   twoColumns?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   if (counts.total === 0) return null;
-  const upper = placement !== 'center';
+  const upper = placement === 'top-left' || placement === 'top-right';
   const alignment = placement === 'top-right' ? 'flex-end' : 'flex-start';
   const visibleKinds = badgeKinds.filter(kind => counts[kind] > 0);
   const renderBadge = (kind: typeof badgeKinds[number]) => (
@@ -83,9 +83,11 @@ export function IngredientCountBadges({ counts, placement = 'center', direction 
   );
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={[styles.center, upper && { alignItems: alignment, justifyContent: 'flex-start' }, style]}>
-      <View style={[styles.badges, !twoColumns && direction === 'horizontal' && styles.horizontalBadges,
-        !twoColumns && direction === 'horizontal' && !upper && styles.centeredRows]}>
+      style={[styles.center, placement !== 'center' && { alignItems: alignment },
+        upper && { justifyContent: 'flex-start' }, style]}>
+      <View style={[styles.badges, placement === 'center-left' && styles.leftRows,
+        !twoColumns && direction === 'horizontal' && styles.horizontalBadges,
+        !twoColumns && direction === 'horizontal' && placement === 'center' && styles.centeredRows]}>
         {twoColumns ? (
           <>
             <View style={styles.badgeRow}>{visibleKinds.slice(0, 2).map(renderBadge)}</View>
@@ -105,6 +107,7 @@ const styles = StyleSheet.create({
   // 좁은 수납칸에서는 배지를 두 줄로 배치해 본체 너비에 영향을 주지 않는다.
   horizontalBadges: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
   centeredRows: { justifyContent: 'center' },
+  leftRows: { alignItems: 'flex-start' },
   badgeRow: { flexDirection: 'row', gap: countBadgeGap },
   badge: { width: countBadgeSize, height: countBadgeSize, borderRadius: countBadgeSize / 2, alignItems: 'center', justifyContent: 'center' },
   legendBadge: {
