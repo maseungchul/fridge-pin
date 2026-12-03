@@ -46,29 +46,30 @@ const tabIcons = {
 };
 
 /** 터치 영역을 유지하면서 탭의 아이콘과 라벨에 누름 효과를 표시한다. */
-function MainTabButton({ children, disabled, scaleOnPress, onTouchStart, onPressIn, onPressOut, onLongPress: _onLongPress,
+function MainTabButton({ children, disabled, scaleOnPress, onPressIn, onPressOut, onLongPress: _onLongPress,
   ...props }: BottomTabBarButtonProps & { scaleOnPress: boolean }) {
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: disabled || !scaleOnPress ? 1 : scale.get() }],
-  }));
+  const pressProgress = useSharedValue(0);
+  const animatedStyle = useAnimatedStyle(() => {
+    const progress = disabled ? 0 : pressProgress.get();
+    return {
+      transform: [{ scale: scaleOnPress ? 1 - 0.1 * progress : 1 }],
+      opacity: 1 - (1 - pressedOpacity) * progress,
+    };
+  });
 
   useEffect(() => {
-    if (disabled || !scaleOnPress) scale.set(1);
-  }, [disabled, scale, scaleOnPress]);
+    if (disabled) pressProgress.set(0);
+  }, [disabled, pressProgress]);
 
   return (
     <Pressable {...props} disabled={disabled} android_ripple={undefined}
-      onTouchStart={event => {
-        if (!disabled) Haptics.selectionAsync().catch(() => {});
-        onTouchStart?.(event);
-      }}
       onPressIn={event => {
-        if (scaleOnPress) scale.set(withTiming(0.9, { duration: 100, reduceMotion: ReduceMotion.System }));
+        pressProgress.set(withTiming(1, { duration: 100, reduceMotion: ReduceMotion.System }));
+        if (!disabled) Haptics.selectionAsync().catch(() => {});
         onPressIn?.(event);
       }}
       onPressOut={event => {
-        if (scaleOnPress) scale.set(withTiming(1, { duration: 160, reduceMotion: ReduceMotion.System }));
+        pressProgress.set(withTiming(0, { duration: 160, reduceMotion: ReduceMotion.System }));
         onPressOut?.(event);
       }}>
       <Animated.View pointerEvents="none" style={[{ alignSelf: 'stretch', alignItems: 'center' }, animatedStyle]}>
@@ -98,21 +99,17 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   const [shoppingAction, setShoppingAction] = useState<ShoppingSelectionActions | null>(null);
   const [tagAction, setTagAction] = useState<TagSelectionActions | null>(null);
   const [importRequest, setImportRequest] = useState<IngredientImportRequest | null>(null);
-  const [pressedTab, setPressedTab] = useState<keyof MainTabParamList | null>(null);
   const clearDeletedRefrigerator = useRef<(() => void) | null>(null);
   const [isDeleteTransition, setIsDeleteTransition] = useState(false);
   const navigateAfterDelete = useRef<(() => void) | null>(null);
 
   const handleTabInteractionBlockedChange = useCallback((blocked: boolean) => {
-    if (blocked) setPressedTab(null);
     setIsTabInteractionBlocked(blocked);
   }, []);
   const handleShoppingSelectionChange = useCallback((action: ShoppingSelectionActions | null) => {
-    if (action) setPressedTab(null);
     setShoppingAction(action);
   }, []);
   const handleTagSelectionChange = useCallback((action: TagSelectionActions | null) => {
-    if (action) setPressedTab(null);
     setTagAction(action);
   }, []);
 
@@ -161,7 +158,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarIconSize: 28,
       tabBarIconStyle: styles.icon,
       tabBarIcon: ({ focused, color, size }) => (
-        <View style={[styles.icon, focused && styles.selectedIcon, pressedTab === route.name && { opacity: pressedOpacity }]} pointerEvents="none">
+        <View style={[styles.icon, focused && styles.selectedIcon]} pointerEvents="none">
           <Image source={focused && (route.name === 'Home' || route.name === 'Shopping' || route.name === 'More') ? selectedTabIcons[route.name] : tabIcons[route.name]} style={[{ width: size, height: size }, route.name === 'Shopping' && styles.shoppingIcon]}
             contentFit="contain" tintColor={color} accessible={false} />
         </View>
@@ -170,11 +167,9 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarInactiveTintColor: colors.textMuted,
       tabBarActiveBackgroundColor: 'transparent',
       tabBarLabelStyle: styles.label,
-      tabBarLabel: mode === 'light' || pressedTab === route.name ? ({ focused, color, children }) => (
+      tabBarLabel: mode === 'light' ? ({ focused, color, children }) => (
         <Text numberOfLines={1} allowFontScaling={allowTabLabelFontScaling}
-          style={[styles.label, mode === 'light' && styles.lightLabel,
-            { color }, pressedTab === route.name && { opacity: pressedOpacity },
-            mode === 'light' && focused && styles.selectedLightLabel]}>
+          style={[styles.label, styles.lightLabel, { color }, focused && styles.selectedLightLabel]}>
           {children}
         </Text>
       ) : undefined,
@@ -188,14 +183,6 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       }],
       tabBarButton: props => (
         <MainTabButton {...props} disabled={isTabInteractionBlocked} scaleOnPress={route.name !== 'More'}
-          onPressIn={event => {
-            setPressedTab(route.name);
-            props.onPressIn?.(event);
-          }}
-          onPressOut={event => {
-            setPressedTab(current => current === route.name ? null : current);
-            props.onPressOut?.(event);
-          }}
           accessibilityState={{ ...props.accessibilityState, selected: props['aria-selected'], disabled: isTabInteractionBlocked }}
           accessibilityElementsHidden={isTabInteractionBlocked}
           importantForAccessibility={isTabInteractionBlocked ? 'no-hide-descendants' : 'auto'}
