@@ -54,6 +54,7 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
   const saving = useRef(false);
   const list = useRef<FlatList<IngredientTag>>(null);
   const newTagInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const searchDisabled = !tags?.length || loadError;
   const queryKey = normalizeIngredientSearchText(query);
   const visibleTags = queryKey ? tags?.filter(tag => normalizeIngredientSearchText(tag.name).includes(queryKey)) : tags;
   // 새 행은 검색 조건과 저장된 태그 건수에 관계없이 목록 맨 아래에서 편집한다.
@@ -224,9 +225,8 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
           ) : null}
         </Pressable>
         <Pressable accessible={false} onPress={isAdding ? Keyboard.dismiss : undefined}>
-          {tags?.length && !loadError ? (
-            <SearchBar style={styles.search} value={query} onChangeText={setQuery} label={t("search.tagPlaceholder")} />
-          ) : null}
+          <SearchBar style={styles.search} value={searchDisabled ? '' : query} onChangeText={setQuery}
+            label={t('search.tagPlaceholder')} disabled={searchDisabled} />
           {tags && !loadError ? (
             <ListCountSummary total={tags.length} selectedCount={selectedIds?.size} />
           ) : null}

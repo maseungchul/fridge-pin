@@ -20,6 +20,7 @@ interface SearchBarProps {
   style?: StyleProp<ViewStyle>;
   inputRef?: RefObject<ComponentRef<typeof TextInput> | null>;
   autoFocus?: boolean;
+  disabled?: boolean;
   onClear?: () => void;
   clearLabel?: string;
   leadingFields?: ReactNode;
@@ -29,7 +30,7 @@ interface SearchBarProps {
   inputStyle?: StyleProp<TextStyle>;
 }
 
-export function SearchBar({ value, onChangeText, label, style, inputRef, autoFocus,
+export function SearchBar({ value, onChangeText, label, style, inputRef, autoFocus, disabled = false,
   onClear, clearLabel, leadingFields, inputPrefix, inputOverlay, inputContainerStyle, inputStyle }: SearchBarProps) {
   const { colors, mode } = useAppTheme();
   const { t } = useTranslation();
@@ -44,7 +45,7 @@ export function SearchBar({ value, onChangeText, label, style, inputRef, autoFoc
   }
 
   return (
-    <View style={[styles.bar, style]}>
+    <View style={[styles.bar, style, disabled && styles.disabled]} pointerEvents={disabled ? 'none' : 'auto'}>
       <Image source={require('../../assets/search.svg')} style={styles.icon}
         contentFit="contain" tintColor={colors.textMuted} accessible={false} />
       <View style={styles.fields}>
@@ -54,14 +55,15 @@ export function SearchBar({ value, onChangeText, label, style, inputRef, autoFoc
           <View style={[styles.inputContainer, inputContainerStyle]}>
             {inputOverlay}
             <TextInput ref={input} value={value} onChangeText={onChangeText} style={[styles.input, inputStyle]}
-              autoFocus={autoFocus} accessibilityLabel={label} placeholder={label}
+              autoFocus={autoFocus && !disabled} editable={!disabled} accessibilityState={{ disabled }}
+              accessibilityLabel={label} placeholder={label}
               placeholderTextColor={mode === 'dark' ? '#89928E' : '#999999'}
               keyboardAppearance={mode} autoCorrect={false} returnKeyType="done" />
           </View>
         </View>
       </View>
       {value ? <FeedbackPressable accessibilityRole="button" accessibilityLabel={clearLabel ?? t('search.clear')}
-        onPress={clear} style={styles.clearButton}>
+        disabled={disabled} onPress={clear} style={styles.clearButton}>
         <Image source={require('../../assets/clear-circle.svg')} style={styles.icon}
           contentFit="contain" tintColor={colors.textMuted} accessible={false} />
       </FeedbackPressable> : null}
@@ -72,6 +74,7 @@ export function SearchBar({ value, onChangeText, label, style, inputRef, autoFoc
 const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   bar: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.sm,
     backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  disabled: { opacity: 0.55 },
   icon: { width: 22, height: 22 },
   fields: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, rowGap: 4,
     paddingVertical: 12 },
