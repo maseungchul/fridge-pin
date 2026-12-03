@@ -137,7 +137,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
           disabled={shoppingAction.disabled} onPress={shoppingAction.onPurchase} />
         {shoppingAction.onRegister ? (
           <SelectionToolbarButton icon="checkbox-marked-circle-plus-outline" label={t('shopping.registerAsIngredient')}
-            disabled={shoppingAction.disabled} onPress={shoppingAction.onRegister} />
+            disabled={shoppingAction.disabled || shoppingAction.registrationDisabled} onPress={shoppingAction.onRegister} />
         ) : null}
         {shoppingAction.onDelete ? (
           <SelectionToolbarButton icon="trash-can-outline" label={t('common.delete')} accessibilityLabel={t('shopping.deleteSelected')}

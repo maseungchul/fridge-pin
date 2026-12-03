@@ -20,6 +20,7 @@ export const ko = {
   'shopping.purchasedEmpty': '구매 완료한 품목이 없어요.',
   'shopping.purchasedEmptyGuide': '장보기 목록에서 구매한 품목을 완료해 보세요.',
   'shopping.registerAsIngredient': '재료로 등록',
+  'shopping.registrationRequiresFridge': '구매 완료 품목을 재료로 등록하려면 홈에서 먼저 냉장고를 등록해 주세요.',
   'shopping.importRegistered': '재료 {count}개를 등록했습니다.',
   'shopping.importMissing': '구매 상태가 바뀐 품목이 있습니다. 구매 완료 목록을 다시 확인해 주세요.',
   'shopping.importMemoLength': '메모는 100자 이내로 입력해 주세요.',

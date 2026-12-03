@@ -22,6 +22,7 @@ export const ja: Record<keyof typeof ko, string> = {
   'shopping.purchasedEmpty': '購入済みの品目はありません。',
   'shopping.purchasedEmptyGuide': '買い物リストで購入した品目を購入済みにしましょう。',
   'shopping.registerAsIngredient': '食材として登録',
+  'shopping.registrationRequiresFridge': '購入済みの品目を食材として登録するには、まずホームで冷蔵庫を登録してください。',
   'shopping.importRegistered': '食材を{count}件登録しました。',
   'shopping.importMissing': '購入状態が変わった品目があります。購入済みリストをもう一度確認してください。',
   'shopping.importMemoLength': 'メモは100文字以内で入力してください。',

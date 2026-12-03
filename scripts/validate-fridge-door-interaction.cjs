@@ -27,7 +27,7 @@ function find(node, matches) {
 const byType = type => node => node.type === type;
 const measure = ({ x, y, width, height }) => ({ measureInWindow: callback => callback(x, y, width, height) });
 
-function createFixture() {
+function createFixture({ hasRefrigerator = true } = {}) {
   const { hooks, mount } = createRenderer();
   const refrigerator = { ...createRefrigeratorDraft(), id: 'fridge' };
   const body = refrigerator.rows[0].compartments[0];
@@ -83,7 +83,10 @@ function createFixture() {
     'expo-image': { Image: 'Image' },
     'expo-sqlite': { useSQLiteContext: () => db },
     'expo-sqlite/kv-store': { async getItemAsync() { return null; } },
-    '@/db/refrigeratorRepository': { async getRefrigerator() { return refrigerator; } },
+    '@/db/refrigeratorRepository': {
+      async getRefrigerator() { return hasRefrigerator ? refrigerator : null; },
+      async getRefrigeratorSummary() { return hasRefrigerator ? { id: refrigerator.id } : null; },
+    },
     '@/db/ingredientRepository': ingredientsDb,
     '@/db/ingredientTagRepository': { async getSearchableIngredientTags() {
       return [{ id: 'tag', name: '아침', ingredientId: milk.id }];
@@ -318,6 +321,7 @@ test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 �
   select('ingredient.select');
   select('ingredient.selectAll');
   shopping.render();
+  assert.equal(shoppingActions.registrationDisabled, false);
   shoppingActions.onRegister();
   assert.deepEqual(navigate.mock.calls[0].arguments, ['Home']);
 
@@ -331,6 +335,34 @@ test('장보기에서 고른 구매 완료 품목을 홈의 분할 칸에 한 �
   assert.deepEqual(registrations.map(({ item }) => item.id), fixture.purchasedItems.map(item => item.id));
   assert.deepEqual(position, { slotId: fixture.slot.id, drawerNumber: 1 });
   assert.equal(find(home.render(), byType(fixture.IngredientListSheet)), undefined);
+});
+
+test('냉장고가 없으면 구매 완료 선택 모드에서 재료 등록만 막고 안내한다', async t => {
+  const fixture = createFixture({ hasRefrigerator: false });
+  const navigate = t.mock.fn();
+  const onRequestIngredientImport = t.mock.fn();
+  let shoppingActions;
+  const shopping = fixture.mount(t, fixture.ShoppingScreen, {
+    navigation: { navigate, addListener() {} }, onRequestIngredientImport,
+    onSelectionModeChange: actions => { shoppingActions = actions; },
+  });
+  await waitForLoad();
+  const guide = node => node.props.children === defaultTranslate('shopping.registrationRequiresFridge');
+  const select = key => find(shopping.render(), node => node.props.accessibilityLabel === defaultTranslate(key)).props.onPress();
+  assert.equal(find(shopping.render(), guide), undefined);
+  find(shopping.render(), byType(fixture.IconChipTabs)).props.onChange('purchased');
+  assert.equal(find(shopping.render(), guide), undefined);
+  select('ingredient.select');
+  assert.ok(find(shopping.render(), guide));
+  select('ingredient.selectAll');
+  shopping.render();
+  assert.equal(shoppingActions.disabled, false);
+  assert.equal(shoppingActions.registrationDisabled, true);
+  shoppingActions.onRegister();
+  assert.equal(onRequestIngredientImport.mock.callCount(), 0);
+  assert.equal(navigate.mock.callCount(), 0);
+  select('ingredient.cancelSelection');
+  assert.equal(find(shopping.render(), guide), undefined);
 });
 
 test('위치 미지정에서 고른 재료를 도면의 칸에 바로 배치한다', async t => {

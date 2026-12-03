@@ -16,6 +16,7 @@ import { EmptyListState } from '@/components/EmptyListState';
 import { ListCountSummary } from '@/components/ListCountSummary';
 import { IconChipTabs } from '@/components/IconChipTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { getRefrigeratorSummary } from '@/db/refrigeratorRepository';
 import { deleteShoppingItems, getShoppingItems, setShoppingItemsPurchased } from '@/db/shoppingRepository';
 import { ShoppingItemRow } from '@/features/shopping/components/ShoppingItemRow';
 import type { IngredientImportRequest } from '@/features/ingredient/model/ingredient';
@@ -30,6 +31,7 @@ import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 
 export interface ShoppingSelectionActions {
   disabled: boolean;
+  registrationDisabled: boolean;
   isUndo: boolean;
   onPurchase: () => void;
   onDelete?: () => void;
@@ -58,6 +60,7 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
   const db = useSQLiteContext();
   const [activeTab, setActiveTab] = useState<ShoppingTab>('planned');
   const [allItems, setItems] = useState<Awaited<ReturnType<typeof getShoppingItems>>>([]);
+  const [hasRefrigerator, setHasRefrigerator] = useState(false);
   const { isLoading, showLoading, hasLoaded, runLoad, cancelLoad } = useDelayedLoading();
   const [hasLoadError, setHasLoadError] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
@@ -69,13 +72,16 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
   const items = allItems.filter(item => (item.purchasedAt === null) === isPlannedTab);
   const allSelected = isSelecting && items.length > 0 && items.every(item => selectedIds.includes(item.id));
 
-  // 품목 입력이나 재료 등록에서 돌아오면 저장 결과를 반영한다.
+  // 화면에 돌아올 때 품목과 냉장고 등록 상태를 함께 갱신한다.
   const loadItems = useCallback(() => runLoad(async isCurrent => {
     setHasLoadError(false);
 
     try {
-      const result = await getShoppingItems(db);
-      if (isCurrent()) setItems(result);
+      const [result, refrigerator] = await Promise.all([getShoppingItems(db), getRefrigeratorSummary(db)]);
+      if (isCurrent()) {
+        setItems(result);
+        setHasRefrigerator(refrigerator !== null);
+      }
     } catch {
       if (isCurrent()) setHasLoadError(true);
     }
@@ -131,24 +137,25 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
   }, [db, isPlannedTab, loadItems, selectedIds, t]);
 
   const openRegistration = useCallback(() => {
-    if (processing.current || openingRegistration.current || isLoading || hasLoadError) return;
+    if (!hasRefrigerator || processing.current || openingRegistration.current || isLoading || hasLoadError) return;
     const ids = allItems.filter(item => item.purchasedAt !== null && selectedIds.includes(item.id)).map(item => item.id);
     if (ids.length === 0) return;
     openingRegistration.current = true;
     onRequestIngredientImport({ source: 'purchased', ids });
     navigation.navigate('Home');
-  }, [allItems, hasLoadError, isLoading, navigation, onRequestIngredientImport, selectedIds]);
+  }, [allItems, hasLoadError, hasRefrigerator, isLoading, navigation, onRequestIngredientImport, selectedIds]);
 
   useLayoutEffect(() => {
     onSelectionModeChange(isSelecting ? {
       disabled: selectedIds.length === 0 || isProcessing || isLoading || hasLoadError,
+      registrationDisabled: !hasRefrigerator,
       isUndo: !isPlannedTab,
       onPurchase: changePurchaseState,
       onDelete: isPlannedTab ? requestDelete : undefined,
       onRegister: isPlannedTab ? undefined : openRegistration,
     } : null);
     return () => onSelectionModeChange(null);
-  }, [isSelecting, selectedIds.length, isProcessing, isLoading, hasLoadError, isPlannedTab, changePurchaseState, requestDelete,
+  }, [isSelecting, selectedIds.length, isProcessing, isLoading, hasLoadError, hasRefrigerator, isPlannedTab, changePurchaseState, requestDelete,
     openRegistration, onSelectionModeChange]);
 
   function openTab(tab: ShoppingTab) {
@@ -178,6 +185,13 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
         activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} chipStyle={styles.listTab} />
+      {!isLoading && !hasLoadError && !isPlannedTab && isSelecting && !hasRefrigerator ? (
+        <View style={styles.registrationHint}>
+          <Image source={require('../../assets/icon-important.svg')} style={styles.registrationHintIcon}
+            contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+          <Text accessibilityLiveRegion="polite" style={styles.registrationHintText}>{t('shopping.registrationRequiresFridge')}</Text>
+        </View>
+      ) : null}
       {isLoading && (!hasLoaded || showLoading) ? (
         <View style={styles.feedback}>
           {showLoading ? <ActivityIndicator color={colors.text} accessibilityLabel={t('common.loading')} /> : null}
@@ -226,6 +240,10 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   listTabs: { marginHorizontal: spacing.md, marginTop: 12, marginBottom: spacing.xs },
   listTab: { paddingHorizontal: spacing.md },
   listContent: { paddingBottom: spacing.lg },
+  registrationHint: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  registrationHintIcon: { width: 18, height: 18 },
+  registrationHintText: { flex: 1, color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   feedback: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md, gap: spacing.md },
   error: { color: colors.error, marginTop: spacing.xs },
   emptyList: { flexGrow: 1, justifyContent: 'center' },
