@@ -82,14 +82,14 @@ export function ShoppingFormScreen({ navigation, route }: NativeStackScreenProps
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']} onAccessibilityEscape={returnToList}>
           <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.header}>
-              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+              <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                 disabled={isSaving} accessibilityState={{ disabled: isSaving }} onPress={returnToList}
                 style={[styles.headerButton, styles.leftButton]}>
                 <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
               </FeedbackPressable>
               <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                 style={styles.title}>{t(editingItem ? 'shopping.edit' : 'shopping.add')}</Text>
-              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('shopping.save')}
+              <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('shopping.save')}
                 disabled={!canSave || isSaving} accessibilityState={{ disabled: !canSave || isSaving, busy: isSaving }}
                 onPress={saveItem} style={[styles.headerButton, styles.rightButton]}>
                 {isSaving ? <ActivityIndicator color={colors.text} /> : (

@@ -173,7 +173,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
               {/* 고정 헤더는 직접 자식의 스타일을 옮기므로 가로 배치는 내부 View에 둔다. */}
               <View>
                 <Pressable style={styles.header} onPress={Keyboard.dismiss} accessible={false}>
-                <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                     disabled={isSaving} accessibilityState={{ disabled: isSaving }}
                     onPress={returnToList} style={[styles.headerIconButton, styles.headerLeftButton]}>
                   <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
@@ -182,7 +182,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                     <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                       style={styles.title}>{isEditing ? t('ingredient.edit') : t('ingredient.add')}</Text>
                   </View>
-                  <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={isEditing ? t('ingredient.saveEdit') : t('ingredient.register')}
+                  <FeedbackPressable accessibilityRole="button" accessibilityLabel={isEditing ? t('ingredient.saveEdit') : t('ingredient.register')}
                     accessibilityState={{ disabled: !canSave || isSaving, busy: isSaving }} disabled={!canSave || isSaving}
                     onPress={saveIngredient} style={[styles.headerIconButton, styles.headerRightButton]}>
                     {isSaving ? <ActivityIndicator color={colors.text} accessibilityLabel={isEditing ? t('ingredient.updating') : t('ingredient.registering')} />
@@ -214,7 +214,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                     <Text style={styles.date}>{draft.expirationDate ? formatDate(draft.expirationDate, t) : t('ingredient.datePlaceholder')}</Text>
                   </FeedbackPressable>
                   {draft.expirationDate ? (
-                    <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.clearDate')}
+                    <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.clearDate')}
                       disabled={isSaving} accessibilityState={{ disabled: isSaving }} style={styles.clearDateButton}
                       onPress={() => {
                         if (saving.current || leaving.current) return;
@@ -239,7 +239,7 @@ export function IngredientFormScreen({ navigation, route, onSaved }: IngredientF
                       <View key={tag.id} style={styles.tagChip}>
                         <Image source={require('../../assets/tag-hash.svg')} style={{ width: 16, height: 16 }} contentFit="contain" tintColor={colors.text} accessible={false} />
                         <Text numberOfLines={1} ellipsizeMode="tail" style={styles.tagText}>{tag.name}</Text>
-                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.remove', { name: tag.name })}
+                        <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('tag.remove', { name: tag.name })}
                           disabled={isSaving} style={styles.removeTagButton} onPress={() => { Keyboard.dismiss(); removeTag(tag.id); }}>
                           <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 16, height: 16 }} contentFit="contain" tintColor={colors.text} accessible={false} />
                         </FeedbackPressable>

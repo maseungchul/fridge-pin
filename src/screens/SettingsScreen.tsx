@@ -61,7 +61,7 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
       <View style={styles.header}>
-        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('more.back')}
+        <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('more.back')}
           onPress={() => navigation.goBack()} style={styles.backButton}>
           <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
             contentFit="contain" tintColor={colors.text} accessible={false} />

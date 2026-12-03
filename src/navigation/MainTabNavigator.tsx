@@ -18,7 +18,7 @@ import { HomeScreen } from '@/screens/HomeScreen';
 import type { TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
 import { ShoppingScreen, type ShoppingSelectionActions } from '@/screens/ShoppingScreen';
 import { MoreStackNavigator } from '@/navigation/MoreStackNavigator';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, pressedOpacity } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import type { Ingredient, IngredientImportRequest } from '@/features/ingredient/model/ingredient';
@@ -160,9 +160,9 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarIconSize: 28,
       tabBarIconStyle: styles.icon,
       tabBarIcon: ({ focused, color, size }) => (
-        <View style={[styles.icon, focused && styles.selectedIcon]} pointerEvents="none">
+        <View style={[styles.icon, focused && styles.selectedIcon, pressedTab === route.name && { opacity: pressedOpacity }]} pointerEvents="none">
           <Image source={focused && (route.name === 'Home' || route.name === 'Shopping' || route.name === 'More') ? selectedTabIcons[route.name] : tabIcons[route.name]} style={[{ width: size, height: size }, route.name === 'Shopping' && styles.shoppingIcon]}
-            contentFit="contain" tintColor={pressedTab === route.name ? colors.chilled : color} accessible={false} />
+            contentFit="contain" tintColor={color} accessible={false} />
         </View>
       ),
       tabBarActiveTintColor: colors.chilled,
@@ -172,8 +172,8 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarLabel: mode === 'light' || pressedTab === route.name ? ({ focused, color, children }) => (
         <Text numberOfLines={1} allowFontScaling={allowTabLabelFontScaling}
           style={[styles.label, mode === 'light' && styles.lightLabel,
-            { color: pressedTab === route.name ? colors.chilled : color },
-            mode === 'light' && (focused || pressedTab === route.name) && styles.selectedLightLabel]}>
+            { color }, pressedTab === route.name && { opacity: pressedOpacity },
+            mode === 'light' && focused && styles.selectedLightLabel]}>
           {children}
         </Text>
       ) : undefined,

@@ -211,7 +211,7 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
     <SafeAreaView style={styles.screen} onAccessibilityEscape={() => closeSearch()}>
       <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('search.back')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('search.back')}
             onPress={() => closeSearch()} style={styles.backButton}>
             <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
               contentFit="contain" tintColor={colors.text} accessible={false} />

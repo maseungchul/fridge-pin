@@ -64,7 +64,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
   return (
     <View style={styles.header}>
       <View style={styles.headerLeft}>
-        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(selectedIds ? 'ingredient.selectAll' : 'ingredient.select')}
+        <FeedbackPressable accessibilityRole="button" accessibilityLabel={t(selectedIds ? 'ingredient.selectAll' : 'ingredient.select')}
           accessibilityState={{ disabled: disabled || ingredients.length === 0, ...(selectedIds ? { selected: allSelected } : {}) }}
           disabled={disabled || ingredients.length === 0} style={styles.headerButton}
           onPress={() => setSelectedIds(selectedIds && !allSelected ? ingredients.map(item => item.id) : [])}>
@@ -76,7 +76,7 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
       </View>
       <View style={styles.headerRight}>
         {selectedIds ? (
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={disabled} onPress={() => setSelectedIds(null)} style={styles.headerButton}>
             <Image source={require('../../../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>

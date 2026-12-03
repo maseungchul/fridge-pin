@@ -28,13 +28,13 @@ export function QuantityStepper({ value, maximum, unit, accessibilityLabel, disa
   const { t } = useTranslation();
   return (
     <View style={styles.counter}>
-      <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.decrease', { label: accessibilityLabel })}
+      <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.decrease', { label: accessibilityLabel })}
         disabled={disabled || value <= 1} onPress={() => onChange(-1)} style={styles.button}>
         <Image source={require('../../assets/minus.svg')} style={{ width: 20, height: 20 }}
           contentFit="contain" tintColor={colors.text} accessible={false} />
       </FeedbackPressable>
       <Text numberOfLines={1} accessibilityLiveRegion="polite" style={styles.count}>{value}{unit}</Text>
-      <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.increase', { label: accessibilityLabel })}
+      <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.increase', { label: accessibilityLabel })}
         disabled={disabled || value >= maximum} onPress={() => onChange(1)} style={styles.button}>
         <Image source={require('../../assets/ingredient-add.svg')} style={{ width: 20, height: 20 }} contentFit="contain" tintColor={colors.text} accessible={false} />
       </FeedbackPressable>

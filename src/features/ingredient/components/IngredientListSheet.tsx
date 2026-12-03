@@ -298,7 +298,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
     <>
       <BottomSheet ref={sheetRef} disabled={isBusy || isImportOpen} initialIndex={initialIndex} onIndexChange={onIndexChange}
         header={<View style={styles.header}>
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
             accessibilityState={isSelecting ? { selected: allSelected } : undefined}
             disabled={isBusy || isLoading || error !== null || ingredients.length === 0}
             onPress={() => {
@@ -321,7 +321,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
               style={styles.title}>{t('ingredient.list')}</Text>
           </View>
           {isSelecting ? (
-            <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
+            <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
               disabled={isBusy} onPress={toggleSelectionMode} style={[styles.headerIconButton, styles.headerRightButton]}>
               <Image source={require('../../../../assets/ingredient-close.svg')}
                 style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
@@ -329,13 +329,13 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
             </FeedbackPressable>
           ) : (
             <View style={styles.headerActions}>
-              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.import')}
+              <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.import')}
                 disabled={isBusy} onPress={openImportPanel} style={styles.headerIconButton}>
                 <Image source={require('../../../../assets/ingredient-import.svg')}
                   style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
                   contentFit="contain" tintColor={colors.text} accessible={false} />
               </FeedbackPressable>
-              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
+              <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.add')}
                 accessibilityState={{ disabled: isLoading || error !== null || isBusy }} disabled={isLoading || error !== null || isBusy}
                 onPress={() => openForm()} style={[styles.headerIconButton, styles.headerRightButton]}>
                 <Image source={require('../../../../assets/ingredient-add.svg')}
@@ -423,14 +423,14 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
           <SafeAreaView style={styles.panel} edges={['top', 'left', 'right']} onAccessibilityEscape={closeImport}>
             <View style={styles.header}>
               <View style={styles.headerActions}>
-                <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                   accessibilityState={{ disabled: isBusy }} disabled={isBusy}
                   onPress={closeImport} style={[styles.headerIconButton, styles.headerLeftButton]}>
                   <Image source={require('../../../../assets/ingredient-close.svg')}
                     style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain"
                     tintColor={colors.text} accessible={false} />
                 </FeedbackPressable>
-                <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
+                <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
                   accessibilityState={{ selected: allImportItemsSelected, disabled: isBusy || importItems.length === 0 }}
                   disabled={isBusy || importItems.length === 0}
                   onPress={() => setImportIds(allImportItemsSelected ? [] : importItems.map(item => item.id))}
@@ -444,7 +444,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                 <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
                   style={styles.title}>{t('ingredient.import')}</Text>
               </View>
-              <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.importHere')}
+              <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.importHere')}
                 accessibilityState={{ disabled: isBusy || importTargets.length === 0, busy: isImporting }}
                 disabled={isBusy || importTargets.length === 0}
                 onPress={importSelected}

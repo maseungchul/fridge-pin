@@ -50,7 +50,7 @@ export function SlotStructureSelector({ label, accessibilityLabel = label, value
   const options = structureOptions.map(option => (
     <FeedbackPressable key={option.value} accessibilityRole="radio" accessibilityLabel={`${accessibilityLabel} ${t(option.label)}`}
       accessibilityState={{ checked: selectedValue === option.value, disabled: !!disabled }} disabled={disabled}
-      hitSlop={inline ? 2 : undefined} feedback={inline ? 'chip' : undefined} onPress={() => onChange(option.value)}
+      hitSlop={inline ? 2 : undefined} onPress={() => onChange(option.value)}
       style={inline ? [styles.segment, selectedValue === option.value && styles.selectedSegment]
         : [styles.option, selectedValue === option.value && styles.selected]}>
       <Image source={option.icon} style={{ width: inline ? 16 : 18, height: inline ? 16 : 18 }} contentFit="contain"

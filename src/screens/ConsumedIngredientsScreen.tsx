@@ -163,7 +163,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
     }} header={
       <View style={styles.header}>
         <View style={[styles.headerSide, styles.selectionHeaderLeft]}>
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t(isSelecting ? 'ingredient.selectAll' : 'ingredient.select')}
             disabled={isBusy || isLoading || hasError || records.length === 0}
             accessibilityState={isSelecting ? { selected: allSelected } : undefined}
             onPress={() => {
@@ -176,7 +176,7 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
         </View>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('consumed.title')}</Text>
         {isSelecting ? (
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
             disabled={isBusy} onPress={() => { if (!busy.current) finishSelection(); }}
             style={[styles.headerButton, styles.selectionHeaderRight]}>
             <Image source={require('../../assets/ingredient-close.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />

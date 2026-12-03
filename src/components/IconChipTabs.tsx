@@ -30,7 +30,7 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
         return (
           <FeedbackPressable key={id} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected, disabled: interactionBlocked }} interactionBlocked={interactionBlocked}
-            hitSlop={2} feedback="chip" onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip, chipStyle]}>
+            hitSlop={2} onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip, chipStyle]}>
             {icon != null && <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
               tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />}
             <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>

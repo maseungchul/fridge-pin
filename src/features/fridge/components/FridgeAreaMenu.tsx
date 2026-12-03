@@ -95,7 +95,7 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
                   <View style={styles.segments}>{storageModeOptions.map(mode => (
                     <FeedbackPressable key={mode.value} accessibilityRole="radio" accessibilityLabel={`${location} ${t(mode.label)}`}
                       disabled={disabled} accessibilityState={{ checked: storageMode === mode.value, disabled }}
-                      hitSlop={2} feedback="chip" onPress={() => onStorageModeChange(mode.value)} style={[styles.choice, storageMode === mode.value && styles.selected]}>
+                      hitSlop={2} onPress={() => onStorageModeChange(mode.value)} style={[styles.choice, storageMode === mode.value && styles.selected]}>
                       <Image source={modeIcons[mode.value]} style={{ width: 19, height: 19 }} contentFit="contain"
                         tintColor={storageMode === mode.value ? colors.chilled : colors.textMuted} accessible={false} />
                       <Text numberOfLines={1} style={[styles.choiceLabel, storageMode === mode.value && styles.selectedChoiceLabel]}>{t(mode.label)}</Text>
@@ -110,7 +110,7 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
                   <FeedbackPressable key={option.value} accessibilityRole="radio" disabled={disabled}
                     accessibilityLabel={`${door.label} ${t(option.label)}`}
                     accessibilityState={{ checked: door.opening === option.value, disabled }}
-                    hitSlop={2} feedback="chip" onPress={() => onOpeningChange(door.id, option.value)} style={[styles.choice, door.opening === option.value && styles.selected]}>
+                    hitSlop={2} onPress={() => onOpeningChange(door.id, option.value)} style={[styles.choice, door.opening === option.value && styles.selected]}>
                     <Image source={openingIcons[option.value]} style={{ width: 16, height: 16, transform: [{ scaleX: option.value === 'RIGHT_DOOR' ? -1 : 1 }] }}
                       contentFit="contain" tintColor={door.opening === option.value ? colors.chilled : colors.textMuted} accessible={false} />
                     <Text numberOfLines={1} style={[styles.choiceLabel, door.opening === option.value && styles.selectedChoiceLabel]}>{t(option.label)}</Text>
@@ -141,51 +141,36 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
             <FeedbackPressable key={category.id} accessibilityRole="button" accessibilityLabel={category.label}
               accessibilityHint={t('fridge.submenuHint')}
               accessibilityState={{ disabled: unavailable, expanded }} disabled={unavailable}
-              onPress={() => onCategoryChange(expanded ? null : category.id)} feedback="none" style={styles.action}>
-              {({ pressed }) => {
-                const color = pressed ? colors.iconPressed : expanded ? colors.chilled : colors.text;
-                return <>
-                  <Image source={category.icon} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
-                    onTextLayout={({ nativeEvent }) => {
-                      const width = nativeEvent.lines[0]?.width ?? 0;
-                      setLabelWidths(previous => previous[category.id] === width ? previous : { ...previous, [category.id]: width });
-                    }} style={[styles.label, { color }]}>{category.label}</Text>
-                  {expanded ? <View pointerEvents="none" style={[styles.selectedIndicator, { width: labelWidths[category.id] ?? 0 }]} /> : null}
-                </>;
-              }}
+              onPress={() => onCategoryChange(expanded ? null : category.id)} style={styles.action}>
+              <Image source={category.icon} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={expanded ? colors.chilled : colors.text} accessible={false} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
+                onTextLayout={({ nativeEvent }) => {
+                  const width = nativeEvent.lines[0]?.width ?? 0;
+                  setLabelWidths(previous => previous[category.id] === width ? previous : { ...previous, [category.id]: width });
+                }} style={[styles.label, { color: expanded ? colors.chilled : colors.text }]}>{category.label}</Text>
+              {expanded ? <View pointerEvents="none" style={[styles.selectedIndicator, { width: labelWidths[category.id] ?? 0 }]} /> : null}
             </FeedbackPressable>
           );
         })}
         {storageEnabled !== undefined ? (
           <FeedbackPressable accessibilityRole="switch" accessibilityLabel={t('fridge.useDoorStorage')}
             accessibilityState={{ checked: storageEnabled, disabled }} disabled={disabled}
-            onPress={() => onStorageChange(!storageEnabled)} feedback="none" style={styles.action}>
-            {({ pressed }) => {
-              const color = pressed ? colors.iconPressed : storageEnabled ? colors.chilled : colors.textMuted;
-              return <>
-                <Image source={storageEnabled ? require('../../../../assets/fridge-tool-pocket.svg') : require('../../../../assets/fridge-tool-no-pocket.svg')}
-                  style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color }]}>
-                  {t(storageEnabled ? 'fridge.doorStorage' : 'fridge.noDoorStorage')}
-                </Text>
-              </>;
-            }}
+            onPress={() => onStorageChange(!storageEnabled)} style={styles.action}>
+            <Image source={storageEnabled ? require('../../../../assets/fridge-tool-pocket.svg') : require('../../../../assets/fridge-tool-no-pocket.svg')}
+              style={{ width: 24, height: 24 }} contentFit="contain" tintColor={storageEnabled ? colors.chilled : colors.textMuted} accessible={false} />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color: storageEnabled ? colors.chilled : colors.textMuted }]}>
+              {t(storageEnabled ? 'fridge.doorStorage' : 'fridge.noDoorStorage')}
+            </Text>
           </FeedbackPressable>
         ) : null}
         {onMerge || onSplit ? (
           <FeedbackPressable accessibilityRole="button" accessibilityLabel={onSplit ? t('fridge.splitBodies') : t('fridge.mergeBodies')}
             accessibilityHint={onSplit ? t('fridge.splitHint') : t('fridge.mergeHint')}
             accessibilityState={{ disabled: disabled || (!onSplit && mergeDisabled) }} disabled={disabled || (!onSplit && mergeDisabled)}
-            onPress={onSplit ?? onMerge} feedback="none" style={styles.action}>
-            {({ pressed }) => {
-              const color = pressed ? colors.iconPressed : colors.text;
-              return <>
-                <Image source={onSplit ? require('../../../../assets/fridge-tool-split.svg') : require('../../../../assets/fridge-tool-merge.svg')}
-                  style={{ width: 24, height: 24 }} contentFit="contain" tintColor={color} accessible={false} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color }]}>{onSplit ? t('fridge.split') : t('fridge.merge')}</Text>
-              </>;
-            }}
+            onPress={onSplit ?? onMerge} style={styles.action}>
+            <Image source={onSplit ? require('../../../../assets/fridge-tool-split.svg') : require('../../../../assets/fridge-tool-merge.svg')}
+              style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.text} accessible={false} />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color: colors.text }]}>{onSplit ? t('fridge.split') : t('fridge.merge')}</Text>
           </FeedbackPressable>
         ) : null}
       </View>

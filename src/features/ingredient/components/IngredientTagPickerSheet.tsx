@@ -118,7 +118,7 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
         <View style={styles.headerSide} />
         <Text accessibilityRole="header" style={styles.title}>{t('tag.list')}</Text>
         <View style={styles.headerSide}>
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('tag.done')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('tag.done')}
             accessibilityState={{ disabled: isCreating || selectedIds.size === 0 }} disabled={isCreating || selectedIds.size === 0}
             style={styles.doneButton} onPress={() => close(true)}>
             <Image source={require('../../../../assets/ingredient-save.svg')} style={{ width: 24, height: 24 }}

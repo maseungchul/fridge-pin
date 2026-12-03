@@ -60,7 +60,7 @@ export function SearchBar({ value, onChangeText, label, style, inputRef, autoFoc
           </View>
         </View>
       </View>
-      {value ? <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={clearLabel ?? t('search.clear')}
+      {value ? <FeedbackPressable accessibilityRole="button" accessibilityLabel={clearLabel ?? t('search.clear')}
         onPress={clear} style={styles.clearButton}>
         <Image source={require('../../assets/clear-circle.svg')} style={styles.icon}
           contentFit="contain" tintColor={colors.textMuted} accessible={false} />

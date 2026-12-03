@@ -115,7 +115,7 @@ export function IngredientRestoreScreen({ navigation, route }: IngredientRestore
   return (
     <SafeAreaView style={styles.container} onAccessibilityEscape={goBack}>
       <View style={styles.header}>
-        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('consumed.back')}
+        <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('consumed.back')}
           disabled={isSaving} accessibilityState={{ disabled: isSaving }} onPress={goBack} style={styles.backButton}>
           <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={colors.text} accessible={false} />
         </FeedbackPressable>

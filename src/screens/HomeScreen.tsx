@@ -14,7 +14,7 @@ import { ActivityIndicator, Alert, Animated, AppState, BackHandler, Easing, Scro
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, pressedOpacity } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { getHeaderStyles } from '@/theme/headerStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -395,7 +395,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                         <Text style={styles.importGuideText}>{importGuide[1]}</Text>
                       </View>
                       <View style={styles.headerActions}>
-                        <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('common.cancel')}
+                        <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('common.cancel')}
                           onPress={() => onImportRequestChange(null)} style={styles.headerIconButton}>
                           <Image source={require('../../assets/ingredient-close.svg')} style={{ width: 20, height: 20 }}
                             contentFit="contain" tintColor={colors.text} accessible={false} />
@@ -408,7 +408,7 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                     {refrigerator && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={refrigerator.name} style={styles.refrigeratorName}>{refrigerator.name}</Text>}
                   </View>
                   {refrigerator ? <View style={styles.headerActions}>
-                    <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('fridge.edit')} style={styles.headerIconButton}
+                    <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('fridge.edit')} style={styles.headerIconButton}
                       onPress={() => navigation.navigate('RefrigeratorRegistration', { refrigeratorId: refrigerator.id })}>
                       <Image source={require('../../assets/home-edit.svg')} style={{ width: 24, height: 24 }}
                         contentFit="contain" tintColor={colors.text} accessible={false} />
@@ -716,7 +716,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   homeAction: { flex: 0, flexShrink: 0, maxWidth: undefined, minHeight: HOME_MENU_SIZE, flexDirection: 'row', gap: spacing.xs,
     paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
     backgroundColor: colors.navigationBackground },
-  pressedHomeTool: { opacity: 0.6 },
+  pressedHomeTool: { opacity: pressedOpacity },
   homeActionIcon: { width: 22, height: 22 },
   toolbarToggleIcon: { width: 22, height: 22 },
   toolbarToggleIconReversed: { transform: [{ scaleX: -1 }] },

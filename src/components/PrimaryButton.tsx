@@ -9,7 +9,7 @@ import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
 import type { PressableProps, StyleProp, TextStyle, ViewStyle } from 'react-native';
-import { createThemedStyles } from '@/theme/tokens';
+import { createThemedStyles, pressedOpacity } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 
@@ -49,7 +49,7 @@ export function PrimaryButton({
     <FeedbackPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled || interactionBlocked }}
-      feedback={variant === 'primary' ? 'primary' : 'default'}
+      feedback="none"
       disabled={isDisabled}
       interactionBlocked={interactionBlocked}
       onPress={onPress}
@@ -60,16 +60,16 @@ export function PrimaryButton({
       ]}
     >
       {/* 로딩 중에는 문구 대신 진행 표시를 보여준다. */}
-      {loading ? (
+      {({ pressed }) => loading ? (
         <ActivityIndicator color={variant === 'secondary' ? colors.text : colors.buttonText} />
       ) : (
         <>
           {(icon === 'plus' || icon === 'restore') && (iconColor === undefined || typeof iconColor === 'string') ? <Image source={icon === 'plus' ? require('../../assets/ingredient-add.svg') : require('../../assets/icon-restore.svg')}
-            style={{ width: 20, height: 20 }} contentFit="contain"
+            style={[{ width: 20, height: 20 }, pressed && styles.pressedContent]} contentFit="contain"
             tintColor={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)} accessible={false} />
             : icon ? <MaterialDesignIcons name={icon} size={20} color={iconColor ?? (variant === 'secondary' ? colors.text : colors.buttonText)}
-              accessible={false} style={styles.icon} /> : null}
-          <Text style={[styles.text, variant === 'secondary' && styles.secondaryText, labelStyle]}>{label}</Text>
+              accessible={false} style={[styles.icon, pressed && styles.pressedContent]} /> : null}
+          <Text style={[styles.text, variant === 'secondary' && styles.secondaryText, labelStyle, pressed && styles.pressedContent]}>{label}</Text>
         </>
       )}
     </FeedbackPressable>
@@ -96,6 +96,7 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
     lineHeight: 22,
     includeFontPadding: false,
   },
+  pressedContent: { opacity: pressedOpacity },
   text: {
     color: colors.buttonText,
     fontSize: 16,

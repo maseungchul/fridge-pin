@@ -149,14 +149,14 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.header} accessible={false} onPress={Keyboard.dismiss}>
-          <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('more.back')}
+          <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('more.back')}
             disabled={busy} onPress={() => navigation.goBack()} style={styles.backButton}>
             <Image source={require('../../assets/arrow-left.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }}
               contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
           <Text accessibilityRole="header" style={styles.title}>{t('tag.manageTitle')}</Text>
           {selectedIds ? (
-            <FeedbackPressable iconFeedback accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
+            <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.selectAll')}
               accessibilityState={{ selected: allVisibleSelected }} disabled={busy || loadError || !visibleTags?.length}
               style={[styles.iconButton, styles.selectionButton]} onPress={toggleVisibleTags}>
               <Image source={require('../../assets/ingredient-select-all.svg')}
@@ -164,7 +164,7 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
                 contentFit="contain" tintColor={allVisibleSelected ? colors.chilled : colors.text} accessible={false} />
             </FeedbackPressable>
           ) : null}
-          <FeedbackPressable iconFeedback accessibilityRole="button"
+          <FeedbackPressable accessibilityRole="button"
             accessibilityLabel={t(selectedIds ? 'ingredient.cancelSelection' : 'ingredient.select')}
             disabled={busy || (!selectedIds && (!tags?.length || loadError))}
             style={[styles.iconButton, !selectedIds && styles.selectionButton]}

@@ -7,7 +7,7 @@ import type { ComponentRef } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, useAnimatedValue, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { createThemedStyles, spacing } from '@/theme/tokens';
+import { createThemedStyles, spacing, pressedOpacity } from '@/theme/tokens';
 
 interface PickerWheelProps {
   side?: 'left' | 'right';
@@ -183,7 +183,7 @@ function WheelOption({ offset, scrollY, side, disabled, text, onPress }: {
     extrapolate: 'clamp',
   }));
   return (
-    <Pressable accessible={false} disabled={disabled} style={[styles.row, { top: offset }]} onPress={onPress}>
+    <Pressable accessible={false} disabled={disabled} style={({ pressed }) => [styles.row, { top: offset }, pressed && { opacity: pressedOpacity }]} onPress={onPress}>
       <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1.4}
         style={[styles.wheelText, side && styles[side], styles.number, { opacity }]}>
         {text}

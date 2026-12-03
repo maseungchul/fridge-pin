@@ -88,7 +88,7 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
   return (
     <CenteredPickerPopup dismissLabel={t('calendar.close')} onDismiss={() => closeCalendar()}>
       <View style={styles.header}>
-        <FeedbackPressable iconFeedback accessibilityRole="button"
+        <FeedbackPressable accessibilityRole="button"
           accessibilityLabel={view === 'days' ? t('calendar.previousMonth') : view === 'months' ? t('calendar.previousYear') : t('calendar.previousYears')}
           accessibilityState={{ disabled: previousDisabled }} disabled={previousDisabled}
           onPress={() => changePeriod(-1)} style={[styles.iconButton, styles.previousButton]}>
@@ -104,7 +104,7 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
               contentFit="contain" tintColor={colors.text} accessible={false} />
           </FeedbackPressable>
         )}
-        <FeedbackPressable iconFeedback accessibilityRole="button"
+        <FeedbackPressable accessibilityRole="button"
           accessibilityLabel={view === 'days' ? t('calendar.nextMonth') : view === 'months' ? t('calendar.nextYear') : t('calendar.nextYears')}
           accessibilityState={{ disabled: nextDisabled }} disabled={nextDisabled}
           onPress={() => changePeriod(1)} style={[styles.iconButton, styles.nextButton]}>
