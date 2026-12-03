@@ -507,45 +507,53 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                         <FeedbackPressable accessibilityRole="button" accessibilityState={{ disabled: !canUseToolbar }}
                           interactionBlocked={!canUseToolbar}
                           onPress={() => { if (canUseToolbar && !toolbarChanging.current) setOpenLocationList('unassigned'); }}
-                          style={[styles.action, styles.homeAction]} hitSlop={4}>
-                          <View>
-                            <Image source={homeToolbarIcons.unassigned} style={styles.homeActionIcon}
-                              contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                            {unassignedCount > 0 && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
-                          </View>
-                          <Text style={[styles.label, styles.homeLabel]} numberOfLines={1}>{t('unassigned.label')}</Text>
+                          style={[styles.action, styles.homeAction]} hitSlop={4} feedback="none">
+                            {({ pressed }) => <>
+                              <View>
+                                <Image source={homeToolbarIcons.unassigned} style={[styles.homeActionIcon, pressed && styles.pressedHomeTool]}
+                                  contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+                                {unassignedCount > 0 && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
+                              </View>
+                              <Text style={[styles.label, styles.homeLabel, pressed && styles.pressedHomeTool]} numberOfLines={1}>{t('unassigned.label')}</Text>
+                            </>}
                         </FeedbackPressable>
                       <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('queue.open')}
                         accessibilityHint={hasQueuedIngredients ? t('queue.openHint', { count: queuedIngredients.length }) : t('queue.emptyDescription')}
                         accessibilityState={{ disabled: !canUseToolbar }} disabled={false} interactionBlocked={!canUseToolbar}
                         onPress={() => { if (canUseToolbar && !toolbarChanging.current) setOpenLocationList('queue'); }}
-                        style={[styles.action, styles.homeAction]} hitSlop={4}>
-                        <View>
-                          <Image source={homeToolbarIcons.queue} style={styles.homeActionIcon}
-                            contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                          {hasQueuedIngredients && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
-                        </View>
-                        <Text style={[styles.label, styles.homeLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t('queue.pending')}</Text>
+                        style={[styles.action, styles.homeAction]} hitSlop={4} feedback="none">
+                          {({ pressed }) => <>
+                            <View>
+                              <Image source={homeToolbarIcons.queue} style={[styles.homeActionIcon, pressed && styles.pressedHomeTool]}
+                                contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+                              {hasQueuedIngredients && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
+                            </View>
+                            <Text style={[styles.label, styles.homeLabel, pressed && styles.pressedHomeTool]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t('queue.pending')}</Text>
+                          </>}
                       </FeedbackPressable>
                       <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('consumed.title')}
                         accessibilityHint={hasUnseenConsumed ? t('consumed.unseenHint') : undefined}
                         accessibilityState={{ disabled: !canUseToolbar }} disabled={false} interactionBlocked={!canUseToolbar}
                         onPress={() => { if (canUseToolbar && !toolbarChanging.current) setIsConsumedOpen(true); }}
-                        style={[styles.action, styles.homeAction]} hitSlop={4}>
-                        <View>
-                          <Image source={homeToolbarIcons.consumed} style={styles.homeActionIcon}
-                            contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                          {hasUnseenConsumed && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
-                        </View>
-                        <Text style={[styles.label, styles.homeLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t('consumed.title')}</Text>
+                        style={[styles.action, styles.homeAction]} hitSlop={4} feedback="none">
+                          {({ pressed }) => <>
+                            <View>
+                              <Image source={homeToolbarIcons.consumed} style={[styles.homeActionIcon, pressed && styles.pressedHomeTool]}
+                                contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+                              {hasUnseenConsumed && isToolbarExpanded ? <View style={styles.toolbarDot} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
+                            </View>
+                            <Text style={[styles.label, styles.homeLabel, pressed && styles.pressedHomeTool]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t('consumed.title')}</Text>
+                          </>}
                       </FeedbackPressable>
                       <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('legend.open')}
                         accessibilityState={{ disabled: !canUseToolbar }} disabled={false} interactionBlocked={!canUseToolbar}
                         onPress={() => { if (canUseToolbar && !toolbarChanging.current) setIsLegendOpen(true); }}
-                        style={[styles.action, styles.homeAction]} hitSlop={4}>
-                        <Image source={homeToolbarIcons.legend} style={styles.homeActionIcon}
-                          contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                        <Text style={[styles.label, styles.homeLabel]} numberOfLines={1}>{t('legend.label')}</Text>
+                        style={[styles.action, styles.homeAction]} hitSlop={4} feedback="none">
+                          {({ pressed }) => <>
+                            <Image source={homeToolbarIcons.legend} style={[styles.homeActionIcon, pressed && styles.pressedHomeTool]}
+                              contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+                            <Text style={[styles.label, styles.homeLabel, pressed && styles.pressedHomeTool]} numberOfLines={1}>{t('legend.label')}</Text>
+                          </>}
                       </FeedbackPressable>
                     </Animated.ScrollView>
                   </MaskedView>
@@ -560,8 +568,8 @@ export function HomeScreen({ navigation, onTabInteractionBlockedChange, takeIngr
                   disabled={false} interactionBlocked={isToolbarBlocked} onPress={toggleToolbar} feedback="none"
                   style={styles.toolbarToggle} hitSlop={4}>
                   {({ pressed }) => <>
-                    <Image source={homeToolbarIcons.toggle} style={[styles.toolbarToggleIcon, isToolbarExpanded && styles.toolbarToggleIconReversed]}
-                      contentFit="contain" tintColor={pressed ? colors.sage : colors.textMuted} accessible={false} />
+                    <Image source={homeToolbarIcons.toggle} style={[styles.toolbarToggleIcon, isToolbarExpanded && styles.toolbarToggleIconReversed, pressed && styles.pressedHomeTool]}
+                      contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                     {!isToolbarExpanded && (unassignedCount > 0 || hasQueuedIngredients || hasUnseenConsumed) ? (
                       <View style={styles.toolbarDotOnToggle} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                     ) : null}
@@ -708,6 +716,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   homeAction: { flex: 0, flexShrink: 0, maxWidth: undefined, minHeight: HOME_MENU_SIZE, flexDirection: 'row', gap: spacing.xs,
     paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
     backgroundColor: colors.navigationBackground },
+  pressedHomeTool: { opacity: 0.6 },
   homeActionIcon: { width: 22, height: 22 },
   toolbarToggleIcon: { width: 22, height: 22 },
   toolbarToggleIconReversed: { transform: [{ scaleX: -1 }] },
