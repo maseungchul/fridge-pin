@@ -19,6 +19,7 @@ interface FeedbackPressableProps extends PressableProps {
   iconFeedback?: boolean;
   // 터치 영역과 구분선을 유지하고 안쪽 콘텐츠만 축소한다.
   scaleContentStyle?: StyleProp<ViewStyle>;
+  pressedScale?: number;
   contentStyle?: StyleProp<ViewStyle>;
   leadingContent?: ReactNode;
   trailingContent?: ReactNode;
@@ -27,7 +28,8 @@ interface FeedbackPressableProps extends PressableProps {
 }
 
 /** 마우스 호버와 터치 누름에 같은 색상을 적용하며, 비활성화 중에는 효과를 막는다. */
-export function FeedbackPressable({ feedback = 'default', iconFeedback = false, children, disabled, interactionBlocked = false, style, onHoverIn, onHoverOut, onPressIn, onPressOut, scaleContentStyle, contentStyle, leadingContent, trailingContent,
+export function FeedbackPressable({ feedback = 'default', iconFeedback = false, children, disabled, interactionBlocked = false, style,
+  onHoverIn, onHoverOut, onPressIn, onPressOut, scaleContentStyle, pressedScale = 0.97, contentStyle, leadingContent, trailingContent,
   ...props }: FeedbackPressableProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
@@ -45,7 +47,7 @@ export function FeedbackPressable({ feedback = 'default', iconFeedback = false, 
     <>
       <Pressable {...props} disabled={isDisabled}
         onPressIn={scaleContent ? event => {
-          scale.set(withTiming(0.97, { duration: 100, reduceMotion: ReduceMotion.System }));
+          scale.set(withTiming(pressedScale, { duration: 100, reduceMotion: ReduceMotion.System }));
           onPressIn?.(event);
         } : onPressIn}
         onPressOut={scaleContent ? event => {

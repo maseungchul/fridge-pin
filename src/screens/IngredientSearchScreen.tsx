@@ -249,9 +249,9 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
               renderItem={({ item: { ingredient, path, tags } }) => {
                 return (
                   <View>
+                    <IngredientLocationBreadcrumb path={path} />
                     <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
                       onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
-                      leadingContent={<IngredientLocationBreadcrumb path={path} />}
                       accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
                       <View style={styles.resultDetails}>
                         <View style={styles.resultText}>
