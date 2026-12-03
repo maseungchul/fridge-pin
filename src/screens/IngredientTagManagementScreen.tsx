@@ -234,7 +234,8 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
         </Pressable>
         <FlatList ref={list} data={loadError ? [] : listTags} extraData={selectedIds} keyExtractor={tag => tag.id}
           onContentSizeChange={revealNewTag} onLayout={revealNewTag}
-          contentContainerStyle={styles.content} keyboardShouldPersistTaps={selectedIds ? 'handled' : 'never'}
+          contentContainerStyle={[styles.content, !loadError && !!tags?.length && listTags.length > 0 && styles.contentBelowSummary]}
+          keyboardShouldPersistTaps={selectedIds ? 'handled' : 'never'}
           ListFooterComponentStyle={isAdding ? styles.listFooter : undefined}
           ListFooterComponent={isAdding ? <Pressable accessible={false} style={styles.listFooter} onPress={Keyboard.dismiss} /> : undefined}
           ListEmptyComponent={
@@ -290,6 +291,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   backButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, marginLeft: -spacing.sm,
     alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   content: { flexGrow: 1, padding: spacing.md },
+  contentBelowSummary: { paddingTop: 0 },
   listFooter: { flexGrow: 1 },
   search: { flex: 0, marginHorizontal: spacing.md, marginTop: spacing.md },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP,
