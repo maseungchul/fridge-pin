@@ -129,7 +129,7 @@ export function DoorModeArt({ storageMode, size, handleOnLeft, style }: {
       style={[handleOnLeft !== undefined && styles.modeArt,
         handleOnLeft === true && styles.modeArtRight, handleOnLeft === false && styles.modeArtLeft, style]}>
       <Image source={doorModeIcons[storageMode]} style={{ width: size, height: size }}
-        contentFit="contain" tintColor={color} accessible={false} />
+        contentFit="contain" tintColor={color} cachePolicy="memory-disk" accessible={false} />
     </View>
   );
 }

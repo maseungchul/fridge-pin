@@ -52,9 +52,10 @@ export function IngredientCountBadge({ count, kind, style }: {
   const backgroundColor = ingredientBadgeColors[kind];
   const color = mode === 'light' ? lightGaugeColors[kind] : darkGaugeColors[kind];
   const iconSize = count === undefined ? 24 : 22;
+  // 문을 열 때 새 도면이 같은 배지를 그리므로 디코딩한 아이콘을 메모리에서 재사용한다.
   return (
     <View style={[styles.badge, count === undefined && styles.legendBadge, { backgroundColor }, style]}>
-      <Image source={badgeIcons[kind]} contentFit="contain" tintColor={color}
+      <Image source={badgeIcons[kind]} contentFit="contain" tintColor={color} cachePolicy="memory-disk"
         style={[styles.icon, { width: iconSize, height: iconSize }]} accessible={false} />
       {count !== undefined ? (
         <Text style={[styles.count, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1}>{count > 99 ? '99+' : count}</Text>
