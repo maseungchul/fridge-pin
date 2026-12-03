@@ -14,6 +14,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { EmptyListState } from '@/components/EmptyListState';
+import { ListCountSummary } from '@/components/ListCountSummary';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useToast } from '@/components/ToastProvider';
 import { deleteConsumedIngredient, getConsumedIngredients, restoreConsumedIngredient } from '@/db/ingredientRepository';
@@ -194,6 +195,8 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
             showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
             scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (isSelecting ? 0 : insets.bottom), left: 0, right: spacing.xs }}
             style={styles.list} contentContainerStyle={[records.length === 0 ? styles.empty : undefined, { paddingBottom: isSelecting ? 0 : insets.bottom }]}
+            ListHeaderComponent={<ListCountSummary total={records.length}
+              selectedCount={isSelecting ? selected.length : undefined} />}
             ListEmptyComponent={<EmptyListState message={t('consumed.emptyTitle')} description={t('consumed.emptyGuide')} />}
             renderItem={({ item }) => {
               const date = new Date(item.consumedAt);
