@@ -172,15 +172,15 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
             </View>
           );
           return selectedIds ? (
-            <FeedbackPressable accessibilityRole="checkbox" accessibilityLabel={t('ingredient.selectItem', { name: item.name })}
+            <FeedbackPressable feedback="none" accessibilityRole="checkbox" accessibilityLabel={t('ingredient.selectItem', { name: item.name })}
               accessibilityHint={section.title} accessibilityValue={{ text: `${item.quantity}, ${expiration.label}` }}
               accessibilityState={{ checked, disabled }} disabled={disabled}
               onPress={() => toggleItem(item.id)}
-              style={styles.item}>
-              <View style={styles.selectionCircleContainer}>
+              style={[styles.item, styles.selectableItem]} contentStyle={styles.selectableRow} scaleContentStyle={styles.selectableDetails}
+              leadingContent={<View style={styles.selectionCircleContainer}>
                 {checked ? <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
                   : <View style={styles.selectionCircle} />}
-              </View>
+              </View>}>
               {details}
             </FeedbackPressable>
           ) : <View style={styles.item}>{details}</View>;
@@ -215,6 +215,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   firstQueueSection: { paddingTop: spacing.md },
   sectionSpacing: { paddingTop: spacing.lg },
   guide: { padding: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+  selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  selectableItem: { flexDirection: 'column', alignItems: 'stretch' },
+  selectableDetails: { flex: 1 },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   labels: { flex: 1, gap: spacing.xs },

@@ -75,9 +75,10 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
               <FeedbackPressable key={option} accessibilityRole="radio" accessibilityLabel={languageNames[option]}
                 accessibilityLanguage={option === 'ko' ? 'ko-KR' : 'ja-JP'}
                 accessibilityState={{ checked: language === option, disabled: isChangingLanguage }} disabled={isChangingLanguage}
-                onPress={() => selectLanguage(option)} style={[styles.option, language === option && styles.selected]}>
+                onPress={() => selectLanguage(option)} style={[styles.option, language === option && styles.selected, styles.pressableOption]}
+                feedback="none" contentStyle={styles.optionContent} scaleContentStyle={styles.optionDetails}
+                trailingContent={<SelectionCheck selected={language === option} />}>
                 <Text style={styles.optionLabel}>{languageNames[option]}</Text>
-                <SelectionCheck selected={language === option} />
               </FeedbackPressable>
             ))}
           </View>
@@ -86,11 +87,12 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
             {themeModes.map(option => (
               <FeedbackPressable key={option} accessibilityRole="radio" accessibilityLabel={t(themes[option])}
                 accessibilityState={{ checked: preference === option, disabled: isChangingTheme }} disabled={isChangingTheme}
-                onPress={() => selectTheme(option)} style={[styles.option, preference === option && styles.selected]}>
+                onPress={() => selectTheme(option)} style={[styles.option, preference === option && styles.selected, styles.pressableOption]}
+                feedback="none" contentStyle={styles.optionContent} scaleContentStyle={styles.optionDetails}
+                trailingContent={<SelectionCheck selected={preference === option} />}>
                 <Image source={themeIcons[option]} style={{ width: 20, height: 20 }}
                   contentFit="contain" tintColor={colors.text} accessible={false} />
                 <Text style={styles.optionLabel}>{t(themes[option])}</Text>
-                <SelectionCheck selected={preference === option} />
               </FeedbackPressable>
             ))}
           </View>
@@ -149,13 +151,13 @@ function ExpirationReminderSettings() {
           <>
             <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('reminder.leadTime')}
               accessibilityValue={{ text: dateLabel }} accessibilityState={{ disabled }} disabled={disabled}
-              style={styles.option} onPress={() => setPicker('leadTime')}>
+              style={[styles.option, styles.pressableOption]} feedback="none" scaleContentStyle={styles.optionContent} onPress={() => setPicker('leadTime')}>
               <Text style={styles.optionLabel}>{t('reminder.leadTime')}</Text>
               <Text style={styles.optionValue}>{dateLabel}</Text>
             </FeedbackPressable>
             <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('reminder.time')}
               accessibilityValue={{ text: timeLabel }} accessibilityState={{ disabled }} disabled={disabled}
-              style={styles.option} onPress={() => setPicker('time')}>
+              style={[styles.option, styles.pressableOption]} feedback="none" scaleContentStyle={styles.optionContent} onPress={() => setPicker('time')}>
               <Text style={styles.optionLabel}>{t('reminder.time')}</Text>
               <Text style={styles.optionValue}>{timeLabel}</Text>
             </FeedbackPressable>
@@ -212,6 +214,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.surface,
   },
+  pressableOption: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center' },
+  optionContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  optionDetails: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   switchOption: { paddingVertical: spacing.xs },
   selected: { borderColor: colors.chilled, backgroundColor: colors.sageLight },
   optionLabel: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 24 },

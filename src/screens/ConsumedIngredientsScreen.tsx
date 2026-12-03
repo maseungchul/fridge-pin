@@ -208,14 +208,14 @@ export function ConsumedIngredientsScreen({ onClose, onRecordsLoaded, onPickRest
                 </View>
               );
               return isSelecting ? (
-                <FeedbackPressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled: isBusy }}
+                <FeedbackPressable feedback="none" accessibilityRole="checkbox" accessibilityState={{ checked, disabled: isBusy }}
                   disabled={isBusy} onPress={() => {
                     if (!busy.current) setSelectedIds(current => current.includes(item.id)
                       ? current.filter(id => id !== item.id) : [...current, item.id]);
-                  }} style={styles.item}>
-                  {checked ? (
+                  }} style={[styles.item, styles.selectableItem]} contentStyle={styles.selectableRow} scaleContentStyle={styles.selectableDetails}
+                  leadingContent={checked ? (
                     <Image source={require('../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                  ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View>}
+                  ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View>}>
                   {content}
                 </FeedbackPressable>
               ) : <View style={styles.item}>{content}</View>;
@@ -247,6 +247,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   feedback: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
   error: { color: colors.error, fontSize: 16, textAlign: 'center' },
   retry: { alignSelf: 'stretch' },
+  selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  selectableItem: { flexDirection: 'column', alignItems: 'stretch' },
+  selectableDetails: { flex: 1 },
   item: { flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.md, paddingVertical: spacing.md, gap: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemContent: { flex: 1, gap: spacing.xs },

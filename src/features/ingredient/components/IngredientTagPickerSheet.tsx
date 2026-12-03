@@ -142,7 +142,7 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
         keyboardShouldPersistTaps="handled" keyboardDismissMode="none" stickySectionHeadersEnabled={false}
         style={styles.list} contentContainerStyle={{ paddingBottom: bottom + spacing.md }}
         ListHeaderComponent={queryKey && !exactTag ? (
-          <FeedbackPressable accessibilityRole="button" disabled={isCreating} style={styles.row} onPress={() => void selectQuery()}>
+          <FeedbackPressable feedback="none" accessibilityRole="button" disabled={isCreating} style={styles.row} scaleContentStyle={styles.rowContent} onPress={() => void selectQuery()}>
             {isCreating ? <ActivityIndicator color={colors.text} />
               : <Image source={require('../../../../assets/tag-add.svg')} style={{ width: 24, height: 24 }}
                 contentFit="contain" tintColor={colors.text} accessible={false} />}
@@ -156,10 +156,11 @@ export function IngredientTagPickerSheet({ sheetRef, tags, attachedIds, recentTa
         renderItem={({ item }) => {
           const selected = selectedIds.has(item.id);
           return (
-            <FeedbackPressable accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: isCreating }}
+            <FeedbackPressable feedback="none" accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: isCreating }}
               disabled={isCreating} style={[styles.row, styles.tagRow]}
-              onPress={() => toggleTag(item.id)}>
-              <SelectionCheck selected={selected} variant="circle" />
+              contentStyle={styles.rowContent} scaleContentStyle={[styles.rowContent, styles.tagContent]}
+              onPress={() => toggleTag(item.id)}
+              leadingContent={<SelectionCheck selected={selected} variant="circle" />}>
               <Image source={require('../../../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }}
                 contentFit="contain" tintColor={colors.textMuted} accessible={false} />
               <Text style={styles.name}>{item.name}</Text>
@@ -182,7 +183,9 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   input: { flex: 1, minHeight: 46, paddingVertical: spacing.xs, color: colors.text, fontSize: 16 },
   list: { flex: 1, paddingHorizontal: spacing.md },
   sectionTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600', paddingTop: spacing.md, paddingBottom: spacing.xs },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP, paddingHorizontal: spacing.sm, borderRadius: 10 },
+  row: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: 10 },
+  rowContent: { flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP },
+  tagContent: { flex: 1 },
   tagRow: { marginVertical: 2 },
   name: { flex: 1, color: colors.text, fontSize: 16 },
   empty: { padding: spacing.md, textAlign: 'center', color: colors.textMuted },

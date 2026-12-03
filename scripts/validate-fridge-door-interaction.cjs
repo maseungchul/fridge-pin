@@ -176,12 +176,13 @@ async function selectSearchResult(t, fixture, query, expectedResult) {
     onSelectIngredient: id => events.push(id),
   });
   await waitForLoad();
-  find(search.render(), byType('TextInput')).props.onChangeText(query);
+  const searchBar = find(search.render(), node => typeof node.props?.onChangeText === 'function');
+  searchBar.props.onChangeText(query);
   assert.equal(find(search.render(), byType('FlatList')), undefined);
   t.mock.timers.tick(250);
   const list = find(search.render(), byType('FlatList')).props;
   assert.deepEqual(list.data.map(result => result.ingredient.id), [expectedResult.id]);
-  list.renderItem({ item: list.data[0] }).props.onPress();
+  find(list.renderItem({ item: list.data[0] }), byType('FeedbackPressable')).props.onPress();
   assert.deepEqual(events, [expectedResult.id]);
   return events[0];
 }

@@ -379,29 +379,27 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
                 const expiration = getIngredientExpirationStatus(item.expirationDate, undefined, t);
                 const isQueued = moveQueue.ingredientIds.includes(item.id);
                 return (
-                  <FeedbackPressable accessibilityRole={isSelecting ? 'checkbox' : 'button'}
+                  <FeedbackPressable feedback="none" accessibilityRole={isSelecting ? 'checkbox' : 'button'}
                     accessibilityLabel={t(isSelecting ? 'ingredient.selectItem' : 'ingredient.editItem', { name: item.name })}
                     accessibilityValue={{ text: `${item.quantity}, ${expiration.label}${item.memo ? `, ${item.memo}` : ''}` }}
                     accessibilityHint={isSelecting ? t('ingredient.selectionHint') : isQueued ? t('ingredient.queuedHint') : t('ingredient.actionsHint')}
                     accessibilityState={{ disabled: isBusy, ...(isSelecting ? { checked: selectedIds.includes(item.id) } : {}) }}
                     disabled={isBusy}
                     onPress={() => { if (isSelecting) toggleIngredient(item.id); else openForm(item); }}
-                    style={[styles.item, isSelecting && styles.selectableItem]}>
-                    {isSelecting ? selectedIds.includes(item.id) ? (
-                      <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
-                    ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
-                    <View style={styles.itemDetails}>
-                      <View style={styles.itemHeader}>
-                        <View style={styles.itemTitle}>
-                          <Text style={styles.itemName}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
-                          {isQueued ? <Text style={styles.queuedBadge} accessible={false}>{t('queue.pending')}</Text> : null}
-                        </View>
-                        <Text style={[styles.expirationDate, item.expirationDate !== null && {
-                          color: ingredientBadgeColors[expiration.isExpired ? 'expired' : expiration.isUrgent ? 'warning' : 'normal'],
-                        }]}>{expiration.label}</Text>
+                    style={styles.item} contentStyle={isSelecting && styles.selectableItem} scaleContentStyle={styles.itemDetails}
+                    leadingContent={isSelecting ? selectedIds.includes(item.id) ? (
+                        <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.chilled} accessible={false} />
+                      ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}>
+                    <View style={styles.itemHeader}>
+                      <View style={styles.itemTitle}>
+                        <Text style={styles.itemName}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
+                        {isQueued ? <Text style={styles.queuedBadge} accessible={false}>{t('queue.pending')}</Text> : null}
                       </View>
-                      {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
+                      <Text style={[styles.expirationDate, item.expirationDate !== null && {
+                        color: ingredientBadgeColors[expiration.isExpired ? 'expired' : expiration.isUrgent ? 'warning' : 'normal'],
+                      }]}>{expiration.label}</Text>
                     </View>
+                    {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
                   </FeedbackPressable>
                 );
               }} />

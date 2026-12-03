@@ -248,10 +248,11 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               renderItem={({ item: { ingredient, path, tags } }) => {
                 return (
-                  <FeedbackPressable accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
-                    onPress={() => closeSearch(ingredient.id)}>
-                    <IngredientLocationBreadcrumb path={path} />
-                    <View style={styles.result} accessible accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
+                  <View>
+                    <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
+                      onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
+                      leadingContent={<IngredientLocationBreadcrumb path={path} />}
+                      accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
                       <View style={styles.resultDetails}>
                         <View style={styles.resultText}>
                           {isTagSearch ? <Text style={styles.name}>{ingredient.name}</Text> : highlightName(ingredient.name, searchTerms, styles)}
@@ -266,8 +267,9 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
                         </View> : null}
                       </View>
                       <Image source={require('../../assets/location-open.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                    </View>
-                  </FeedbackPressable>
+                    </FeedbackPressable>
+                    <View style={styles.resultDivider} />
+                  </View>
                 );
               }} />
           </> : searchTerms.length > 0 && !isPending ? (
@@ -291,7 +293,8 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   summaryLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
-    paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    paddingVertical: spacing.md },
+  resultDivider: { marginHorizontal: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   resultDetails: { flex: 1, minWidth: 0 },
   resultText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },
   matchTags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },

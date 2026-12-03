@@ -24,20 +24,18 @@ export function ShoppingItemRow({ item, selected, disabled = false, onPress }: S
   const isSelectable = selected !== undefined;
 
   return (
-    <FeedbackPressable accessibilityRole={isSelectable ? 'checkbox' : onPress ? 'button' : undefined}
+    <FeedbackPressable feedback="none" accessibilityRole={isSelectable ? 'checkbox' : onPress ? 'button' : undefined}
       accessibilityLabel={onPress ? t(isSelectable ? 'shopping.selectItem' : 'shopping.editItem', { name: item.name }) : undefined}
       accessibilityValue={{ text: item.memo ? `${item.quantity}, ${item.memo}` : item.quantity }}
       accessibilityState={{ disabled, ...(isSelectable ? { checked: selected } : {}) }}
       interactionBlocked={disabled || !onPress}
-      onPress={onPress} style={[styles.item, isSelectable && styles.selectableItem]}>
-      {isSelectable ? selected ? (
-        <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }}
-          contentFit="contain" tintColor={colors.chilled} accessible={false} />
-      ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}
-      <View style={styles.itemDetails}>
-        <Text style={styles.name}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
-        {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
-      </View>
+      onPress={onPress} style={styles.item} contentStyle={isSelectable && styles.selectableItem} scaleContentStyle={styles.itemDetails}
+      leadingContent={isSelectable ? selected ? (
+          <Image source={require('../../../../assets/selection-checked-filled.svg')} style={{ width: 24, height: 24 }}
+            contentFit="contain" tintColor={colors.chilled} accessible={false} />
+        ) : <View style={styles.selectionCircleContainer}><View style={styles.selectionCircle} /></View> : null}>
+      <Text style={styles.name}>{item.name}<Text style={styles.quantity}>  {item.quantity}</Text></Text>
+      {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
     </FeedbackPressable>
   );
 }

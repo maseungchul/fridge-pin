@@ -202,15 +202,13 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
             const tagIcon = <Image source={require('../../assets/tag-hash.svg')} style={{ width: 18, height: 18 }}
               contentFit="contain" tintColor={colors.textMuted} accessible={false} />;
             return selectedIds ? (
-              <FeedbackPressable accessibilityRole="checkbox" accessibilityLabel={tag.name}
+              <FeedbackPressable feedback="none" accessibilityRole="checkbox" accessibilityLabel={tag.name}
                 accessibilityState={{ checked: selectedIds.has(tag.id), disabled: busy }}
-                disabled={busy} style={[styles.row, styles.selectableRow]}
-                onPress={() => toggleTagSelection(tag.id)}>
-                <SelectionCheck selected={selectedIds.has(tag.id)} variant="circle" />
-                <View style={styles.tagContent}>
-                  {tagIcon}
-                  <Text style={styles.selectedName}>{tag.name}</Text>
-                </View>
+                disabled={busy} style={[styles.row, styles.selectableItem]} contentStyle={styles.selectableRow} scaleContentStyle={styles.tagContent}
+                onPress={() => toggleTagSelection(tag.id)}
+                leadingContent={<SelectionCheck selected={selectedIds.has(tag.id)} variant="circle" />}>
+                {tagIcon}
+                <Text style={styles.selectedName}>{tag.name}</Text>
               </FeedbackPressable>
             ) : (
               <View style={styles.row}>
@@ -240,7 +238,8 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   name: { flex: 1, minHeight: 44, paddingVertical: 0, color: colors.text, fontSize: 16 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   selectionButton: { marginLeft: 'auto' },
-  selectableRow: { gap: spacing.sm },
+  selectableItem: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'center' },
+  selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   tagContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: TAG_ICON_GAP },
   selectedName: { flex: 1, color: colors.text, fontSize: 16 },
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.md },

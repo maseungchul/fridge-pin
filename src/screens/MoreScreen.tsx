@@ -105,7 +105,7 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
             <View style={styles.menu}>
               {section.items.filter(item => supportsExpirationReminders || item.label !== 'settings.expirationReminder').map(item => (
                 <FeedbackPressable key={item.label} accessibilityRole="button" accessibilityLabel={t(item.label)}
-                  interactionBlocked={isDeleting} onPress={() => navigation.navigate('Settings', { section: item.section })} style={styles.item}>
+                  interactionBlocked={isDeleting} onPress={() => navigation.navigate('Settings', { section: item.section })} style={styles.item} feedback="none" scaleContentStyle={styles.itemContent}>
                   <Image source={item.icon} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                   <Text style={styles.itemLabel}>{t(item.label)}</Text>
                 </FeedbackPressable>
@@ -119,7 +119,7 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
             </View>
             <View style={styles.menu}>
               <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('tag.manageTitle')}
-                interactionBlocked={isDeleting} onPress={() => navigation.navigate('IngredientTags')} style={styles.item}>
+                interactionBlocked={isDeleting} onPress={() => navigation.navigate('IngredientTags')} style={styles.item} feedback="none" scaleContentStyle={styles.itemContent}>
                 <Image source={require('../../assets/ingredient-tag.svg')} style={{ width: 24, height: 24 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
                 <Text style={styles.itemLabel}>{t('tag.manageTitle')}</Text>
               </FeedbackPressable>
@@ -131,8 +131,8 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
             </View>
             <View style={styles.menu}>
               <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('fridge.delete')}
-                disabled={!refrigerator} interactionBlocked={isDeleting} accessibilityState={{ disabled: !refrigerator || isDeleting }} feedback="danger"
-                onPress={requestDelete} style={styles.item}>
+                disabled={!refrigerator} interactionBlocked={isDeleting} accessibilityState={{ disabled: !refrigerator || isDeleting }}
+                onPress={requestDelete} style={styles.item} feedback="none" scaleContentStyle={styles.itemContent}>
                 <Image source={require('../../assets/more-fridge-delete.svg')} style={{ width: 24, height: 24 }}
                   contentFit="contain" tintColor={colors.error} accessible={false} />
                 <Text style={[styles.itemLabel, { color: colors.error }]}>{t('fridge.delete')}</Text>
@@ -154,6 +154,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   },
   sectionTitle: { color: colors.text, opacity: 0.7, fontSize: 14, lineHeight: 22 },
   menu: { paddingVertical: spacing.xs },
-  item: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  item: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.md },
+  itemContent: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   itemLabel: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 24 },
 }));
