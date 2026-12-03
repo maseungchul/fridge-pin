@@ -126,6 +126,10 @@ function getGridEdges(row: RefrigeratorDraft['rows'][number], rowIndex: number, 
   return { bottom: rowIndex < rowCount - 1, right: row.doors[row.doors.length - 1].id !== doorId };
 }
 
+function hasSmallDoors(row: RefrigeratorDraft['rows'][number], rowCount: number) {
+  return rowCount === 4 && row.doors.length === 2;
+}
+
 const HINGE_LENGTH = 14;
 const HINGE_HEIGHT = 18;
 const HOME_DOOR_CORNERS: ViewStyle = {
@@ -243,13 +247,14 @@ function InteriorArea({ area, layout, now, compact, selected, storageMode, corne
 }
 
 /** 문 앞·뒷면을 같은 경첩으로 회전하고, 포켓 내부는 전환 중에도 유지하되 조작은 열림 완료 후 허용한다. */
-function FridgeDoor({ door, label, phase, progress, selected, storageMode, style, onSelect, unfoldOffset = 0, bodyWidth, sourceSize, gridEdges, ingredientCounts, modeArt, children }: {
+function FridgeDoor({ door, label, phase, progress, selected, storageMode, style, onSelect, unfoldOffset = 0, bodyWidth, sourceSize, gridEdges, ingredientCounts, twoBadgeColumns, modeArt, children }: {
   door: DraftDoor; label: string; phase: FridgeFocusPhase; progress: Animated.Value; selected: boolean; storageMode: StorageMode | null;
   style: AreaFrame; onSelect: () => void; unfoldOffset?: number; children?: ReactNode;
   bodyWidth?: number;
   sourceSize?: { width: number; height: number };
   gridEdges: GridEdges;
   ingredientCounts?: IngredientCounts;
+  twoBadgeColumns?: boolean;
   // 합친 본체는 첫 문에만 왼쪽 아이콘을 두고, 지정하지 않으면 손잡이 위치를 따른다.
   modeArt?: 'left' | 'hidden';
 }) {
@@ -294,11 +299,8 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
               style={HOME_DOOR_CORNERS} />
           ) : null}
           {ingredientCounts && ingredientCounts.total > 0 ? (
-            <IngredientCountBadges counts={ingredientCounts} placement={handleOnLeft ? 'top-right' : 'top-left'}
-              style={{ top: DOOR_MODE_ART_INSET + artSize + 8, bottom: 4,
-                // 세로 손잡이 쪽은 여백을 남기고, 서랍형은 가로 손잡이 아래 폭을 사용한다.
-                left: handleOnLeft ? 30 : DOOR_MODE_ART_INSET,
-                right: !drawer && !handleOnLeft ? 30 : DOOR_MODE_ART_INSET }} />
+            <IngredientCountBadges counts={ingredientCounts} direction="horizontal" twoColumns={twoBadgeColumns}
+              style={{ left: DOOR_MODE_ART_INSET, right: DOOR_MODE_ART_INSET }} />
           ) : null}
           <DoorHandle horizontal={drawer} storageMode={storageMode} style={drawer ? styles.drawerHandle
             : [styles.doorHandle, door.side === 'LEFT_DOOR' ? styles.handleRight : styles.handleLeft]} />
@@ -360,6 +362,7 @@ function FridgeCompartment({ group, row, rowIndex, rowCount, layout, now, select
           storageMode={body.storageMode}
           modeArt={body.doorIds.length > 1 ? door.id === group.doors[0].door.id ? 'left' : 'hidden' : undefined}
           ingredientCounts={door.id === group.doors[0].door.id ? counts : undefined}
+          twoBadgeColumns={hasSmallDoors(row, rowCount)}
           gridEdges={getGridEdges(row, rowIndex, rowCount, door.id)}
           label={`${getDraftAreaLocation(row, rowIndex, door.id, t)} ${door.kind === 'DRAWER' ? t('fridge.drawer') : t(areaNames[door.side])}${countLabel}`}
           onSelect={() => { onSelectArea(door.kind === 'DRAWER' ? body.id : door.id); showArea(door); }}
@@ -738,6 +741,7 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
               storageMode={group.body.storageMode}
               modeArt={group.body.doorIds.length > 1 ? door.id === doors[0].door.id ? 'left' : 'hidden' : undefined}
               ingredientCounts={door.id === doors[0].door.id ? counts : undefined}
+              twoBadgeColumns={hasSmallDoors(row, draft.rows.length)}
               unfoldOffset={unfoldOffset} onSelect={() => onSelectArea?.(area.id)}
               style={{ left: frame.left, width: frame.width, height: body.height,
                 paddingLeft: frame.paddingLeft, paddingRight: frame.paddingRight, paddingVertical: 0 }}>

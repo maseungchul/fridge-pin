@@ -219,7 +219,7 @@ export function FridgeMap({
                           const counts = getIngredientCounts(showIngredientCounts ? ingredients.filter(ingredient => ingredient.positionId === position.id) : [], now);
                           const countLabel = showIngredientCounts ? `, ${getIngredientCountLabel(counts, t)}` : '';
                           const badges = counts.total > 0 ? (
-                            <IngredientCountBadges counts={counts} placement="top-left" direction="horizontal" style={styles.ingredientBadges} />
+                            <IngredientCountBadges counts={counts} direction="horizontal" style={styles.ingredientBadges} />
                           ) : null;
                           const marker = position.id === markedPositionId ? (
                             <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.locationMarker}>
