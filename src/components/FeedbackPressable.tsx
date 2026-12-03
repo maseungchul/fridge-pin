@@ -24,7 +24,7 @@ interface FeedbackPressableProps extends PressableProps {
 
 /** 활성 버튼의 터치 누름에 불투명도를 적용한다. */
 export function FeedbackPressable({ feedback = 'opacity', children, disabled, interactionBlocked = false, style,
-  onPressIn, onPressOut, scaleContentStyle, pressedScale = 0.97, contentStyle, leadingContent, trailingContent,
+  onPressIn, onPressOut, scaleContentStyle, pressedScale = 0.98, contentStyle, leadingContent, trailingContent,
   ...props }: FeedbackPressableProps) {
   const isDisabled = disabled || interactionBlocked;
   const scaleContent = scaleContentStyle !== undefined;
