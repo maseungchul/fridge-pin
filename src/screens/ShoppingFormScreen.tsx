@@ -99,12 +99,12 @@ export function ShoppingFormScreen({ navigation, route }: NativeStackScreenProps
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
               contentContainerStyle={[styles.form, { paddingBottom: spacing.lg + insets.bottom }]}>
-              <FormTextInput label={t('shopping.name')} required value={name} onChangeText={setName}
+              <FormTextInput label={t('shopping.name')} placeholder={t('shopping.namePlaceholder')} required value={name} onChangeText={setName}
                 maxLength={INGREDIENT_NAME_MAX_LENGTH} editable={!isSaving} returnKeyType="next"
                 onSubmitEditing={() => { if (!saving.current && !leaving.current) quantityInput.current?.focus(); }} />
-              <FormTextInput ref={quantityInput} label={t('ingredient.quantity')} required value={quantity} onChangeText={setQuantity}
-                placeholder={t('ingredient.quantityPlaceholder')} maxLength={INGREDIENT_QUANTITY_MAX_LENGTH} editable={!isSaving} />
-              <FormTextInput label={t('ingredient.memo')} accessibilityLabel={t('ingredient.memoLabel')} placeholder={t('ingredient.memoPlaceholder')}
+              <FormTextInput ref={quantityInput} label={t('shopping.quantity')} required value={quantity} onChangeText={setQuantity}
+                placeholder={t('shopping.quantityPlaceholder')} maxLength={INGREDIENT_QUANTITY_MAX_LENGTH} editable={!isSaving} />
+              <FormTextInput label={t('shopping.memo')} accessibilityLabel={t('shopping.memoLabel')} placeholder={t('shopping.memoPlaceholder')}
                 value={memo} onChangeText={setMemo} maxLength={INGREDIENT_MEMO_MAX_LENGTH} editable={!isSaving} multiline />
               {saveError ? (
                 <Text accessibilityRole="alert" style={styles.error}>{getErrorMessage(saveError.cause, t, t('shopping.saveError'))}</Text>
