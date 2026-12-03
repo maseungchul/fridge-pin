@@ -61,7 +61,7 @@ export function SelectionToolbarButton({ icon, label, accessibilityLabel = label
   return (
     <FeedbackPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
       disabled={disabled} interactionBlocked={interactionBlocked} accessibilityState={{ disabled: disabled || !!interactionBlocked }}
-      feedback="none" onPress={onPress} style={styles.button} scaleContentStyle={styles.buttonContent} pressedScale={0.9}>
+      feedback="none" onPress={onPress} style={styles.button} scaleContentStyle={styles.buttonContent}>
       {icon in toolbarIcons ? (
         <Image source={toolbarIcons[icon as keyof typeof toolbarIcons]} style={{ width: 24, height: 24 }}
           contentFit="contain" tintColor={color} accessible={false} pointerEvents="none" />
