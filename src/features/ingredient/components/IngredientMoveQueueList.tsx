@@ -145,20 +145,20 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
     <>
       {showGuide && ingredients.length > 0
         ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : null}
-      {onRemove ? (
-        <ListCountSummary total={ingredients.length}
-          selectedCount={selectedIds ? targets.length : undefined} />
-      ) : null}
-      <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
+      <ListCountSummary total={ingredients.length}
+        selectedCount={selectedIds ? targets.length : undefined} />
+      <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled
         showsVerticalScrollIndicator indicatorStyle={mode === 'dark' ? 'white' : 'black'} automaticallyAdjustsScrollIndicatorInsets={false}
         scrollIndicatorInsets={{ top: 0, bottom: spacing.md + (selectedIds && onRemove ? 0 : insets.bottom), left: 0, right: spacing.xs }}
-        style={styles.list} contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds && onRemove ? 0 : insets.bottom }]}
+        style={[styles.list, ingredients.length > 0 && styles.listWithCount]}
+        contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds && onRemove ? 0 : insets.bottom }]}
         ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}
           description={t(unassigned ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
-        renderSectionHeader={({ section }) => <View style={[styles.sectionHeader,
-          section === sections[0] ? styles.firstSection : styles.sectionSpacing]}>
+        renderSectionHeader={({ section }) => <View style={styles.sectionHeader}>
           <IngredientLocationBreadcrumb path={section.path} sectionHeader />
         </View>}
+        renderSectionFooter={({ section }) => section === sections[sections.length - 1]
+          ? null : <View style={styles.sectionSpacing} />}
         renderItem={({ item, section }) => {
           const expiration = getIngredientExpirationStatus(item.expirationDate, undefined, t);
           const checked = selectedIds?.includes(item.id) ?? false;
@@ -211,9 +211,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerRight: { width: HEADER_CONTENT_HEIGHT, marginRight: -COMPACT_HEADER_ICON_INSET, alignItems: 'flex-end' },
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
-  sectionHeader: { paddingBottom: 4 },
-  firstSection: { paddingTop: spacing.md },
-  sectionSpacing: { paddingTop: spacing.lg },
+  listWithCount: { marginTop: 3 },
+  sectionHeader: { paddingBottom: 3, backgroundColor: colors.surface },
+  sectionSpacing: { height: spacing.lg },
   guide: { paddingHorizontal: spacing.md, paddingTop: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   selectableItem: { flexDirection: 'column', alignItems: 'stretch' },

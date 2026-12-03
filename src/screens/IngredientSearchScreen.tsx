@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { SearchBar } from '@/components/SearchBar';
@@ -244,12 +244,13 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
               <Text style={styles.summaryLabel}>{t('search.results')}</Text>
               <IngredientListCountBadge count={results.length} />
             </View>
-            <FlatList data={results} keyExtractor={item => item.ingredient.id} style={styles.list}
+            <SectionList sections={results.map(result => ({ key: result.ingredient.id, path: result.path, data: [result] }))}
+              keyExtractor={item => item.ingredient.id} style={styles.list} stickySectionHeadersEnabled
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              renderItem={({ item: { ingredient, path, tags } }) => {
+              renderSectionHeader={({ section }) => <IngredientLocationBreadcrumb path={section.path} sectionHeader />}
+              renderItem={({ item: { ingredient, tags } }) => {
                 return (
                   <View>
-                    <IngredientLocationBreadcrumb path={path} />
                     <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
                       onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
                       accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
