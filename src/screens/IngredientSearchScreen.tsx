@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { ListRenderItem } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { SearchBar } from '@/components/SearchBar';
@@ -36,7 +37,9 @@ const TAG_SEARCH_PREFIX = '# ';
 const TAG_SEARCH_MARKER = '\u200B';
 
 type SearchMode = 'name' | 'tag';
+type SearchResult = { ingredient: Ingredient; path: string[]; tags: IngredientTag[] };
 const EMPTY_TERMS: readonly string[] = [];
+const getResultKey = (result: SearchResult) => result.ingredient.id;
 
 type IngredientSearchScreenProps = NativeStackScreenProps<RootStackParamList, 'IngredientSearch'> & {
   onSelectIngredient: (id: string) => void;
@@ -199,13 +202,41 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
     if (isTagSearch || !value.trim()) setAppliedSearch(null);
   }
 
-  function closeSearch(ingredientId?: string) {
+  const closeSearch = useCallback((ingredientId?: string) => {
     if (leaving.current) return;
     leaving.current = true;
     Keyboard.dismiss();
     if (ingredientId === undefined) navigation.goBack();
     else onSelectIngredient(ingredientId);
-  }
+  }, [navigation, onSelectIngredient]);
+
+  const renderResult = useCallback<ListRenderItem<SearchResult>>(({ item: { ingredient, path, tags } }) => {
+    return (
+      <View>
+        <IngredientLocationBreadcrumb path={path} />
+        <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
+          onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
+          accessibilityHint={path.join(', ')}
+          accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
+          <View style={styles.resultDetails}>
+            <View style={styles.resultText}>
+              {isTagSearch ? <Text style={styles.name}>{ingredient.name}</Text> : highlightName(ingredient.name, searchTerms, styles)}
+              <Text style={styles.quantity}>{ingredient.quantity}</Text>
+            </View>
+            {tags.length > 0 ? <View style={styles.matchTags}>
+              {tags.map(tag => <View key={tag.id} style={styles.matchTag}>
+                <Image source={require('../../assets/tag-hash.svg')} style={[styles.resultTagIcon, { width: 14, height: 14 }]}
+                  contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+                {highlightName(tag.name, searchTerms, styles, true)}
+              </View>)}
+            </View> : null}
+          </View>
+          <Image source={require('../../assets/location-open.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
+        </FeedbackPressable>
+        <View style={styles.resultDivider} />
+      </View>
+    );
+  }, [closeSearch, colors.textMuted, isPending, isTagSearch, searchTerms, styles]);
 
   return (
     <SafeAreaView style={styles.screen} onAccessibilityEscape={() => closeSearch()}>
@@ -244,35 +275,9 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
               <Text style={styles.summaryLabel}>{t('search.results')}</Text>
               <IngredientListCountBadge count={results.length} />
             </View>
-            <SectionList sections={results.map(result => ({ key: result.ingredient.id, path: result.path, data: [result] }))}
-              keyExtractor={item => item.ingredient.id} style={styles.list} stickySectionHeadersEnabled
+            <FlatList data={results} keyExtractor={getResultKey} style={styles.list}
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              renderSectionHeader={({ section }) => <IngredientLocationBreadcrumb path={section.path} sectionHeader />}
-              renderItem={({ item: { ingredient, tags } }) => {
-                return (
-                  <View>
-                    <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
-                      onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
-                      accessibilityLabel={[ingredient.name, ingredient.quantity, ...tags.map(tag => tag.name)].join(', ')}>
-                      <View style={styles.resultDetails}>
-                        <View style={styles.resultText}>
-                          {isTagSearch ? <Text style={styles.name}>{ingredient.name}</Text> : highlightName(ingredient.name, searchTerms, styles)}
-                          <Text style={styles.quantity}>{ingredient.quantity}</Text>
-                        </View>
-                        {tags.length > 0 ? <View style={styles.matchTags}>
-                          {tags.map(tag => <View key={tag.id} style={styles.matchTag}>
-                            <Image source={require('../../assets/tag-hash.svg')} style={[styles.resultTagIcon, { width: 14, height: 14 }]}
-                              contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                            {highlightName(tag.name, searchTerms, styles, true)}
-                          </View>)}
-                        </View> : null}
-                      </View>
-                      <Image source={require('../../assets/location-open.svg')} style={{ width: 22, height: 22 }} contentFit="contain" tintColor={colors.textMuted} accessible={false} />
-                    </FeedbackPressable>
-                    <View style={styles.resultDivider} />
-                  </View>
-                );
-              }} />
+              renderItem={renderResult} />
           </> : searchTerms.length > 0 && !isPending ? (
             <Text style={styles.empty} accessibilityLiveRegion="polite">{t('search.noResults')}</Text>
           ) : null}

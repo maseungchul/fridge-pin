@@ -55,7 +55,7 @@ function createFixture({ hasRefrigerator = true } = {}) {
   const load = createSourceLoader({
     react: hooks,
     'react-native': {
-      View: 'View', Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', FlatList: 'FlatList', SectionList: 'SectionList', Modal: 'Modal',
+      View: 'View', Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', FlatList: 'FlatList', Modal: 'Modal',
       ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
       Animated: {
         View: 'Animated.View', ScrollView: 'Animated.ScrollView',
@@ -180,13 +180,11 @@ async function selectSearchResult(t, fixture, query, expectedResult) {
   await waitForLoad();
   const searchBar = find(search.render(), node => typeof node.props?.onChangeText === 'function');
   searchBar.props.onChangeText(query);
-  assert.equal(find(search.render(), byType('SectionList')), undefined);
+  assert.equal(find(search.render(), byType('FlatList')), undefined);
   t.mock.timers.tick(250);
-  const list = find(search.render(), byType('SectionList')).props;
-  const results = list.sections.flatMap(section => section.data);
-  assert.equal(list.stickySectionHeadersEnabled, true);
-  assert.deepEqual(results.map(result => result.ingredient.id), [expectedResult.id]);
-  find(list.renderItem({ item: results[0] }), byType('FeedbackPressable')).props.onPress();
+  const list = find(search.render(), byType('FlatList')).props;
+  assert.deepEqual(list.data.map(result => result.ingredient.id), [expectedResult.id]);
+  find(list.renderItem({ item: list.data[0] }), byType('FeedbackPressable')).props.onPress();
   assert.deepEqual(events, [expectedResult.id]);
   return events[0];
 }
