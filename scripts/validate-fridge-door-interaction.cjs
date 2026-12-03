@@ -72,7 +72,6 @@ function createFixture({ hasRefrigerator = true } = {}) {
     },
     '@expo/ui/community/masked-view': { MaskedView: 'MaskedView' },
     '@gorhom/bottom-sheet': { BottomSheetFlatList: 'BottomSheetFlatList', BottomSheetSectionList: 'BottomSheetSectionList' },
-    '@react-native-vector-icons/material-design-icons': { MaterialDesignIcons: 'Icon' },
     '@react-navigation/native': {
       useFocusEffect: effect => hooks.useEffect(effect, [effect]), usePreventRemove() {},
     },

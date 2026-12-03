@@ -14,7 +14,6 @@ import { useTranslation } from '@/i18n/LanguageProvider';
 
 interface IngredientExpirationCalendarProps {
   value: string | null;
-  maximumDate?: string;
   disabled?: boolean;
   onSelect: (date: string) => void;
   onDismiss: () => void;
@@ -36,7 +35,7 @@ function formatCalendarDate(year: number, month: number, day: number) {
   return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export function IngredientExpirationCalendar({ value, maximumDate, disabled = false, onSelect, onDismiss }: IngredientExpirationCalendarProps) {
+export function IngredientExpirationCalendar({ value, disabled = false, onSelect, onDismiss }: IngredientExpirationCalendarProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -55,11 +54,8 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
   const calendarCellCount = Math.ceil((firstWeekday + dayCount) / 7) * 7;
   const previousDisabled = disabled || (view === 'days' ? month.year === MIN_YEAR && month.month === 0
     : view === 'months' ? month.year === MIN_YEAR : yearStart === MIN_YEAR);
-  const maxYear = maximumDate ? Number(maximumDate.slice(0, 4)) : MAX_YEAR;
-  const maxMonth = maximumDate ? Number(maximumDate.slice(5, 7)) - 1 : 11;
-  const nextDisabled = disabled || (view === 'days' ? month.year === maxYear && month.month === maxMonth
-    : view === 'months' ? month.year === maxYear : yearStart + 12 > maxYear);
-  const todayDisabled = disabled || Boolean(maximumDate && todayDate > maximumDate);
+  const nextDisabled = disabled || (view === 'days' ? month.year === MAX_YEAR && month.month === 11
+    : view === 'months' ? month.year === MAX_YEAR : yearStart + 12 > MAX_YEAR);
   const period = view === 'days' ? t('date.yearMonth', { year: month.year, month: month.month + 1 })
     : view === 'months' ? t('date.year', { year: month.year }) : t('date.year', { year: `${yearStart}–${Math.min(yearStart + 11, MAX_YEAR)}` });
 
@@ -69,7 +65,7 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
   }, []);
 
   function closeCalendar(date?: string) {
-    if (closed.current || (date !== undefined && (disabled || (maximumDate && date > maximumDate)))) return;
+    if (closed.current || (date !== undefined && disabled)) return;
     closed.current = true;
     if (date !== undefined) onSelect(date);
     onDismiss();
@@ -132,12 +128,11 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
               const date = formatCalendarDate(year, monthIndex, dayOfMonth);
               const selected = value === date;
               const isToday = todayDate === date;
-              const dayDisabled = disabled || Boolean(maximumDate && date > maximumDate);
               return (
                 <View key={index} style={styles.dayCell}>
                   <FeedbackPressable accessibilityRole="button"
                     accessibilityLabel={`${t('date.full', { year, month: monthIndex + 1, day: dayOfMonth })}${isToday ? t('calendar.today') : ''}`}
-                    accessibilityState={{ selected, disabled: dayDisabled }} disabled={dayDisabled} style={styles.dayButton}
+                    accessibilityState={{ selected, disabled }} disabled={disabled} style={styles.dayButton}
                     onPress={() => closeCalendar(date)}>
                     <View style={[styles.dayNumber, isToday && styles.today, selected && styles.selected]}>
                       <Text maxFontSizeMultiplier={1.3} style={[styles.dayText, index % 7 === 0 && styles.sunday,
@@ -154,16 +149,15 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
           {Array.from({ length: 12 }, (_, index) => {
             const year = view === 'years' ? yearStart + index : month.year;
             if (year > MAX_YEAR) return <View key={index} style={styles.periodCell} />;
-            const periodDisabled = disabled || year > maxYear || (view === 'months' && year === maxYear && index > maxMonth);
             const selected = value !== null && (view === 'years'
               ? Number(value.slice(0, 4)) === year
               : Number(value.slice(0, 4)) === year && Number(value.slice(5, 7)) === index + 1);
             return (
               <FeedbackPressable key={index} accessibilityRole="button"
                 accessibilityLabel={view === 'years' ? t('calendar.selectYearLabel', { year }) : t('calendar.selectMonthLabel', { year, month: index + 1 })}
-                accessibilityState={{ selected, disabled: periodDisabled }} disabled={periodDisabled} style={styles.periodCell}
+                accessibilityState={{ selected, disabled }} disabled={disabled} style={styles.periodCell}
                 onPress={() => {
-                  if (periodDisabled || closed.current) return;
+                  if (disabled || closed.current) return;
                   setMonth(current => view === 'years' ? { ...current, year } : { ...current, month: index });
                   setView(view === 'years' ? 'months' : 'days');
                 }}>
@@ -178,7 +172,7 @@ export function IngredientExpirationCalendar({ value, maximumDate, disabled = fa
         </View>
       )}
       <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('calendar.selectToday')}
-        accessibilityState={{ disabled: todayDisabled }} disabled={todayDisabled} style={styles.todayButton}
+        accessibilityState={{ disabled }} disabled={disabled} style={styles.todayButton}
         onPress={() => {
           const date = new Date();
           closeCalendar(formatCalendarDate(date.getFullYear(), date.getMonth(), date.getDate()));

@@ -18,7 +18,7 @@ export interface ShoppingItem {
 
 export type PurchasedShoppingItem = ShoppingItem & { purchasedAt: string };
 
-export interface PurchasedIngredientRegistration {
+interface PurchasedIngredientRegistration {
   item: Pick<PurchasedShoppingItem, 'id' | 'purchasedAt'>;
   draft: IngredientDraft;
 }

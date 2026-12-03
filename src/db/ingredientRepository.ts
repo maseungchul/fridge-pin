@@ -180,22 +180,11 @@ export async function updateIngredient(db: SQLiteDatabase, input: Ingredient, ta
   return ingredient;
 }
 
-/** ID와 보관 위치가 일치하는 재료 한 건만 삭제하고, 달라진 대상은 목록에서 다시 확인한다. */
-export async function deleteIngredient(db: SQLiteDatabase, ingredient: Pick<Ingredient, 'id' | 'slotId' | 'drawerNumber'>): Promise<void> {
-  await removeIngredient(db, ingredient);
-  notifyIngredientChanges(db);
-}
-
 async function removeIngredient(db: SQLiteDatabase, ingredient: Pick<Ingredient, 'id' | 'slotId' | 'drawerNumber'>) {
   const result = await db.runAsync(`
     DELETE FROM ingredients WHERE id = ? AND slot_id = ? AND drawer_number = ?;
   `, ingredient.id, ingredient.slotId, ingredient.drawerNumber);
   if (result.changes !== 1) throw new AppError('errors.ingredientDeleteMissing');
-}
-
-/** 최신 재료 정보를 완료 기록에 보관하고, 냉장고에서 제거하는 작업을 함께 확정한다. */
-export async function consumeIngredient(db: SQLiteDatabase, ingredient: Pick<Ingredient, 'id' | 'slotId' | 'drawerNumber'>): Promise<void> {
-  await consumeIngredients(db, [ingredient]);
 }
 
 /** 소비 기록과 장보기 추가를 함께 확정하고, 이미 등록된 품목이 있었는지 반환한다. */

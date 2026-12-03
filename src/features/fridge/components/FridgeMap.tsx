@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { IngredientCountBadges, getIngredientCountLabel } from '@/features/ingredient/components/IngredientCountBadges';
 import { getIngredientCounts } from '@/features/ingredient/model/ingredient';
@@ -65,12 +65,8 @@ interface FridgeMapProps {
   cornerStyle?: ViewStyle;
   // 최초 등록에는 재료 정보가 없으므로 개수 표시를 숨길 수 있다. 홈은 기본값을 사용한다.
   showIngredientCounts?: boolean;
-  // 연결 관계를 도식으로 표시하는 등록 도면에서는 영역 제목을 숨긴다.
-  showAreaLabels?: boolean;
   // 전체 도면의 행 높이에 맞춰 표시하며, 단독 사용 시 기존 최소 높이를 유지한다.
   minAreaHeight?: number;
-  // 고정 높이의 등록 도면에서는 칸을 균등 분배하고 최소 높이를 적용하지 않는다.
-  fitHeight?: boolean;
   // 문이 많은 등록 도면의 좁은 영역은 여백을 줄인다.
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -78,8 +74,6 @@ interface FridgeMapProps {
   areaHeader?: ReactNode;
   // 구조 저장 중에는 다른 칸을 선택하지 못하도록 터치와 접근성 상태를 함께 제한한다.
   disabled?: boolean;
-  // 개별 위치 선택 모드에서는 칸·좌우 분할의 선택 위치를 변경한다.
-  onSelectPosition?: (id: string) => void;
   // 등록 도면은 칸 대신 문·본체 전체에서 터치와 눌림 효과를 처리한다.
   onSelectArea?: (id: string) => void;
   // 칸 구성은 행 번호를 유지하고 좌우 분할의 개별 선택 ID를 함께 전달한다.
@@ -156,7 +150,7 @@ function DoorPocketBin({ style, selectionStyle, selected = false, disabled = fal
 /** 칸·좌우 분할의 전체 경로와 선택 상태를 접근성 정보로 함께 제공한다. */
 export function FridgeMap({
   areas, positions, ingredients, now, selectedPositionId, selectedAreaId, storageMode, cornerStyle, showIngredientCounts = true,
-  showAreaLabels = true, minAreaHeight = 240, fitHeight = false, compact = false, style, areaHeader, disabled = false, onSelectPosition, onSelectArea,
+  minAreaHeight = 240, compact = false, style, areaHeader, disabled = false, onSelectArea,
   selectedSlotIndex, onSelectSlot, markedPositionId,
 }: FridgeMapProps) {
   const theme = useAppTheme();
@@ -191,7 +185,6 @@ export function FridgeMap({
         return (
           <View key={area.id} style={[styles.area, { flex: area.isBody ? 1 : doorFlex }]}>
             {/* 홈은 칸별로, 등록 도면은 문·본체 전체를 한 번에 눌러 선택한다. */}
-            {showAreaLabels ? <Text style={styles.areaLabel}>{area.name}</Text> : null}
             <Area accessible={slotInteraction ? false : undefined} accessibilityRole={groupInteraction ? 'button' : undefined}
               accessibilityLabel={groupInteraction ? `${area.compartment} → ${area.name}${area.isBody && storageMode
                 ? `, ${storageMode === 'CHILLED' ? t('fridge.chilled') : t('fridge.frozen')}` : ''}` : undefined}
@@ -239,10 +232,9 @@ export function FridgeMap({
                               accessibilityRole={rowInteraction || positionInteraction ? 'button' : undefined} accessibilityLabel={`${getPositionPath(area, position, t)}${countLabel}`}
                               accessibilityHint={position.drawerCount === 2 ? t('fridge.splitDescription') : undefined}
                               accessibilityState={{ selected, disabled }} disabled={disabled}
-                              onPress={rowInteraction ? event => { event.stopPropagation(); onSelectSlot?.(slotIndex, position.id); }
-                                : positionInteraction ? () => onSelectPosition?.(position.id) : undefined}
+                              onPress={rowInteraction ? event => { event.stopPropagation(); onSelectSlot?.(slotIndex, position.id); } : undefined}
                               style={[styles.position, positionIndex > 0 && (area.isBody ? styles.bodyPositionSeparator : styles.positionSeparator),
-                                compact && styles.compactPosition, fitHeight && styles.fittedPosition, !area.isBody && styles.pocketPosition, groupInteraction && styles.groupPosition]}>
+                                compact && styles.compactPosition, styles.fittedPosition, !area.isBody && styles.pocketPosition, groupInteraction && styles.groupPosition]}>
                               {rowInteraction && selected ? (
                                 <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
                                   style={[styles.bodyCellHighlight, slotSelection]} />
@@ -279,7 +271,7 @@ export function FridgeMap({
   );
 }
 
-const getStyles = createThemedStyles(({ colors, fridgeSurfaces }) => StyleSheet.create({
+const getStyles = createThemedStyles(({ fridgeSurfaces }) => StyleSheet.create({
   locationMarker: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   ingredientBadges: { top: INGREDIENT_BADGE_INSET, left: INGREDIENT_BADGE_INSET, right: INGREDIENT_BADGE_INSET, bottom: INGREDIENT_BADGE_INSET },
   modeArt: {
@@ -298,16 +290,10 @@ const getStyles = createThemedStyles(({ colors, fridgeSurfaces }) => StyleSheet.
     flexDirection: 'row',
     gap: 6,
   },
-  // 본체·문 비율은 현재 실의 문 개수로 계산한다. 긴 이름은 영역 안에서 줄바꿈한다.
+  // 본체·문 비율은 현재 실의 문 개수로 계산한다.
   area: {
     minWidth: 0,
     gap: spacing.xs,
-  },
-  areaLabel: {
-    minHeight: 22,
-    color: colors.textMuted,
-    fontSize: 11,
-    textAlign: 'center',
   },
   // 본체·포켓은 이름과 좌우·하단 여백을 흰 바탕으로 두고 수납 영역에만 색을 적용한다.
   areaInterior: {

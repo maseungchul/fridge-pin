@@ -31,7 +31,7 @@ test('한국어·일본어의 번역 키·치환값이 일치하고 빈 문구·
 
 test('사용자가 입력한 문구는 재번역하거나 치환식을 다시 해석하지 않는다', () => {
   const name = '달걀・卵 {days} $&';
-  const message = t('ingredient.deleteConfirm', { name });
+  const message = t('fridge.deleteConfirm', { name });
   assert(message.includes(`「${name}」`));
   assert.equal((message.match(/\{days\}/g) ?? []).length, 1);
   assert.equal(t('common.totalCount', { count: 0 }), '全0件');

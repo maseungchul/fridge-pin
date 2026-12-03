@@ -7,7 +7,7 @@
  */
 
 // 화면 배경, 글자, 버튼, 오류 표시 등에 사용할 공통 색상이다.
-export const colors = {
+const colors = {
   // background는 화면 전체 배경, surface는 폼 카드 등 콘텐츠 영역의 배경이다.
   background: '#F5F5F5',
   // 하단 탭 영역을 화면 배경과 구분한다.
@@ -48,13 +48,12 @@ export const colors = {
   sheetHandle: '#C4C4C4',
   menuArrow: '#000000',
   previewHandle: '#B1B1B1',
-  doorContact: '#c0c9cf',
   // 오류 문구와 입력 오류가 있는 필드의 테두리에 사용한다.
   error: '#A33D43',
 } as const;
 
 // 냉장·냉동 배지와 D-day에서 재료의 기한 상태를 구분한다.
-export const ingredientBadgeColors = {
+const ingredientBadgeColors = {
   normal: '#597D68',
   warning: '#C5753C',
   expired: '#B15A5D',
@@ -82,7 +81,7 @@ export const fridgeSurfaces = {
 
 // 문 앞면은 밝게, 열린 내부는 한 톤 진하게 구분하고 포켓 전면판은 밝은 반투명색을 사용한다.
 // 선택 배경은 본체 바탕에 ink를 20% 합성한 고정색으로 두어 포켓에서도 같은 색을 표시한다.
-export const fridgeDoorColors = {
+const fridgeDoorColors = {
   CHILLED: {
     background: '#DDE4E0', border: '#CBD5CF', ink: '#486052', motif: '#718B7C',
     frame: '#D5DFD9', shelf: '#A2B5AA', pocket: '#F6F9F7CC', handle: '#BAC8BF',
@@ -114,7 +113,7 @@ const darkTheme: AppTheme = {
     sage: '#687F72', sageLight: '#32463A', rose: '#59343A',
     noticeBackground: '#26352C', noticeForeground: '#B8DBA8', toastBackground: 'rgba(36, 40, 39, 0.96)',
     moveQueueBadge: '#19C17B', button: '#41664F', buttonPressed: '#335440', buttonText: '#FFFFFF', error: '#F1989F',
-    badgeText: '#17221D', sheetHandle: '#89958E', menuArrow: '#C6D0CA', previewHandle: '#85928B', doorContact: '#64736B',
+    badgeText: '#17221D', sheetHandle: '#89958E', menuArrow: '#C6D0CA', previewHandle: '#85928B',
   },
   fridgeSurfaces: {
     ...fridgeSurfaces, border: '#58625D', exterior: '#333936', interior: '#292E2C', frame: '#272C29',

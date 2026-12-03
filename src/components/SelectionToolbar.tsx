@@ -3,10 +3,9 @@
  * 목록 선택 모드의 하단 도구바와 작업 버튼을 표시한다.
  * 안전 영역과 누름 효과를 공유하며, 실행과 입력 제한은 호출자가 관리한다.
  */
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -45,13 +44,12 @@ export function SelectionToolbar({ children, background = 'surface', compact = f
   );
 }
 
-export function SelectionToolbarButton({ icon, label, accessibilityLabel = label, disabled, interactionBlocked,
+export function SelectionToolbarButton({ icon, label, accessibilityLabel = label, disabled,
   destructive = false, onPress }: {
-  icon: ComponentProps<typeof MaterialDesignIcons>['name'];
+  icon: keyof typeof toolbarIcons;
   label: string;
   accessibilityLabel?: string;
   disabled: boolean;
-  interactionBlocked?: boolean;
   destructive?: boolean;
   onPress: () => void;
 }) {
@@ -60,12 +58,10 @@ export function SelectionToolbarButton({ icon, label, accessibilityLabel = label
 
   return (
     <FeedbackPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      disabled={disabled} interactionBlocked={interactionBlocked} accessibilityState={{ disabled: disabled || !!interactionBlocked }}
+      disabled={disabled} accessibilityState={{ disabled }}
       feedback="none" onPress={onPress} style={styles.button} scaleContentStyle={styles.buttonContent}>
-      {icon in toolbarIcons ? (
-        <Image source={toolbarIcons[icon as keyof typeof toolbarIcons]} style={{ width: 24, height: 24 }}
-          contentFit="contain" tintColor={color} accessible={false} pointerEvents="none" />
-      ) : <MaterialDesignIcons name={icon} size={24} color={color} accessible={false} pointerEvents="none" />}
+      <Image source={toolbarIcons[icon]} style={{ width: 24, height: 24 }}
+        contentFit="contain" tintColor={color} accessible={false} pointerEvents="none" />
       <Text style={[styles.label, { color }]}>{label}</Text>
     </FeedbackPressable>
   );

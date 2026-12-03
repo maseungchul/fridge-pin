@@ -45,8 +45,8 @@ export function getIngredientCountLabel(counts: IngredientCounts, t: Translator 
   ].join(', ');
 }
 
-export function IngredientCountBadge({ count, kind, style }: {
-  count?: number; kind: typeof badgeKinds[number]; style?: StyleProp<ViewStyle>;
+export function IngredientCountBadge({ count, kind }: {
+  count?: number; kind: typeof badgeKinds[number];
 }) {
   const { mode, ingredientBadgeColors } = useAppTheme();
   const backgroundColor = ingredientBadgeColors[kind];
@@ -54,7 +54,7 @@ export function IngredientCountBadge({ count, kind, style }: {
   const iconSize = count === undefined ? 24 : 22;
   // 문을 열 때 새 도면이 같은 배지를 그리므로 디코딩한 아이콘을 메모리에서 재사용한다.
   return (
-    <View style={[styles.badge, count === undefined && styles.legendBadge, { backgroundColor }, style]}>
+    <View style={[styles.badge, count === undefined && styles.legendBadge, { backgroundColor }]}>
       <Image source={badgeIcons[kind]} contentFit="contain" tintColor={color} cachePolicy="memory-disk"
         style={[styles.icon, { width: iconSize, height: iconSize }]} accessible={false} />
       {count !== undefined ? (

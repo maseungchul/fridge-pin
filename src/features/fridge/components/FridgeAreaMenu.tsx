@@ -124,8 +124,8 @@ export function FridgeAreaMenu({ disabled, activeCategory, onCategoryChange, sho
                 <QuantityStepper value={slots.length} maximum={maxSlotCount} unit={t('fridge.slotUnit')}
                   accessibilityLabel={t('fridge.slotLabel', { location })} disabled={disabled} onChange={onSlotCountChange} />
                 {showOpeningAction && slot ? (
-                  <SlotStructureSelector label={t('fridge.splitLabel', { slot: getSlotName(selectedSlotIndex, t) })} accessibilityLabel={`${location} ${getSlotName(selectedSlotIndex, t)}`}
-                    value={slot.drawerCount} disabled={disabled} inline onChange={onSlotStructureChange} />
+                  <SlotStructureSelector accessibilityLabel={`${location} ${getSlotName(selectedSlotIndex, t)}`}
+                    value={slot.drawerCount} disabled={disabled} onChange={onSlotStructureChange} />
                 ) : null}
               </ScrollView>
             ) : null}

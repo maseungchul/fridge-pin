@@ -8,7 +8,7 @@ import { defaultTranslate } from '@/i18n/translations';
 import type { Translator } from '@/i18n/translations';
 
 export type StorageMode = 'CHILLED' | 'FROZEN';
-export type AreaType = 'LEFT_DOOR' | 'BODY' | 'RIGHT_DOOR';
+type AreaType = 'LEFT_DOOR' | 'BODY' | 'RIGHT_DOOR';
 export type DoorOpening = Exclude<AreaType, 'BODY'> | 'DRAWER';
 // 기존 저장값과 호환하며, 0·1은 분할 없음, 2는 좌우 2칸으로 해석한다.
 export type DrawerCount = 0 | 1 | 2;
@@ -82,14 +82,14 @@ export interface DraftDoor {
 }
 
 /** 나란한 문 여러 개가 본체 하나를 공유할 수 있으며 세로 연결은 지원하지 않는다. */
-export interface DraftCompartment {
+interface DraftCompartment {
   id: string;
   doorIds: string[];
   storageMode: StorageMode | null;
   slots: SlotConfiguration[];
 }
 
-export interface DraftRow {
+interface DraftRow {
   id: string;
   doors: DraftDoor[];
   compartments: DraftCompartment[];

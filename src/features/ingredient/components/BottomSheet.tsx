@@ -17,7 +17,7 @@ export interface BottomSheetRef {
   close: () => void;
 }
 
-export interface BottomSheetProps {
+interface BottomSheetProps {
   ref?: Ref<BottomSheetRef>;
   children: ReactNode;
   header?: ReactNode;

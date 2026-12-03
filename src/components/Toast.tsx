@@ -4,16 +4,14 @@
  * 표시 위치·노출 조건은 호출자가 정하고, 숨김이 끝나면 onDismiss로 안내를 정리한다.
  */
 import { useEffect, useRef } from 'react';
-import type { ComponentProps } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useAnimatedValue } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { Image } from 'expo-image';
 import { createThemedStyles, pressedOpacity } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 interface ToastProps {
   message: string;
-  icon: ComponentProps<typeof MaterialDesignIcons>['name'];
+  icon: 'check-circle-outline' | 'arrow-left-right';
   duration?: number;
   accessibilityHidden?: boolean;
   closeLabel?: string;
@@ -28,6 +26,7 @@ const FADE_OUT_DURATION = 200;
 export function Toast({ message, icon, duration = FADE_IN_DURATION + HOLD_DURATION + FADE_OUT_DURATION, accessibilityHidden = false, closeLabel, variant = 'default', onDismiss }: ToastProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
+  const iconSize = icon === 'check-circle-outline' ? 16 : 20;
   const opacity = useAnimatedValue(0);
   const translateY = useAnimatedValue(variant === 'success' ? -24 : 0);
   const dismiss = useRef(onDismiss);
@@ -67,11 +66,9 @@ export function Toast({ message, icon, duration = FADE_IN_DURATION + HOLD_DURATI
   return (
     <Animated.View pointerEvents={closeLabel ? "box-none" : "none"} accessibilityElementsHidden={accessibilityHidden}
       importantForAccessibility={accessibilityHidden ? 'no-hide-descendants' : 'auto'} style={[styles.toast, variant === 'success' && styles.successToast, { opacity, transform: [{ translateY }] }]}>
-      {icon === 'check-circle-outline' || icon === 'arrow-left-right' ? (
-        <Image source={icon === 'check-circle-outline' ? require('../../assets/selection-checked.svg') : require('../../assets/icon-scroll-horizontal.svg')}
-          style={{ width: icon === 'check-circle-outline' ? 16 : 20, height: icon === 'check-circle-outline' ? 16 : 20 }}
-          contentFit="contain" tintColor={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />
-      ) : <MaterialDesignIcons name={icon} size={20} color={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />}
+      <Image source={icon === 'check-circle-outline' ? require('../../assets/selection-checked.svg') : require('../../assets/icon-scroll-horizontal.svg')}
+        style={{ width: iconSize, height: iconSize }} contentFit="contain"
+        tintColor={variant === 'success' ? colors.noticeForeground : colors.buttonText} accessible={false} />
       <Text style={[styles.message, variant === 'success' && styles.successMessage]} accessibilityRole={accessibilityHidden ? undefined : 'alert'}
         accessibilityLiveRegion={accessibilityHidden ? 'none' : 'polite'}>{message}</Text>
       {closeLabel && <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={() => startDismiss.current()} hitSlop={8}>

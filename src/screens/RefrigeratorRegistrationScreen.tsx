@@ -708,14 +708,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  // 기존 프로젝트와 같은 줄 높이·폰트 여백 설정으로 아이콘의 중앙을 맞춘다.
-  controlIcon: {
-    width: 22,
-    height: 22,
-    lineHeight: 22,
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
   deleteRowButton: {
     width: 32,
     height: 44,

@@ -15,7 +15,7 @@ import type { DraftDoor, FridgeLayout, RefrigeratorDraft, SlotPosition, StorageA
 import { IngredientCountBadges, getIngredientCountLabel } from '@/features/ingredient/components/IngredientCountBadges';
 import { getIngredientCounts } from '@/features/ingredient/model/ingredient';
 import type { Ingredient, IngredientCounts } from '@/features/ingredient/model/ingredient';
-import { getFridgeSurfaceStyle, spacing, fridgeSurfaces as lightFridgeSurfaces, createThemedStyles } from '@/theme/tokens';
+import { getFridgeSurfaceStyle, spacing, createThemedStyles } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { getFridgeDiagramSizes } from '@/features/fridge/components/fridgeDiagramLayout';
 import type { FridgeDiagramSize } from '@/features/fridge/components/fridgeDiagramLayout';
@@ -34,7 +34,6 @@ interface FridgeInteriorMapProps {
   onCanvasOffsetChange?: (y: number) => void;
   ingredients?: Ingredient[];
   now?: Date;
-  doorGaps?: boolean;
 }
 
 /** 스크롤 위치를 포함한 원래 도면 좌표를 보관해 중앙 보기와 복귀에 함께 사용한다. */
@@ -47,7 +46,7 @@ export interface FridgeFocusTarget {
 
 type BodyGeometry = ReturnType<typeof getDraftRowGeometry>['groups'][number];
 type AreaFrame = ViewStyle & { height: number; paddingLeft: number; paddingRight: number };
-type GridEdges = { top: boolean; left: boolean; bottom: boolean; right: boolean };
+type GridEdges = { bottom: boolean; right: boolean };
 export type FridgeFocusPhase = 'closed' | 'opening' | 'open' | 'closing';
 
 /** 등록·홈의 크기 기준과 보기 상태를 공유하며, 위치 계산용 예약 공간은 호출자가 정한다. */
@@ -122,25 +121,9 @@ export function useFridgeFocus(reservedBottom = 0, isBlocked?: () => boolean) {
   };
 }
 
-/** 냉장고 전체 배치에서 본체·문에 인접한 단과 문이 있는지 같은 기준으로 구한다. */
-function getGridEdges(row: RefrigeratorDraft['rows'][number], rowIndex: number, rowCount: number, doorIds: string[]): GridEdges {
-  return {
-    top: rowIndex > 0, bottom: rowIndex < rowCount - 1,
-    left: row.doors[0].id !== doorIds[0], right: row.doors[row.doors.length - 1].id !== doorIds[doorIds.length - 1],
-  };
-}
-
-/** 문 앞·뒷면과 선택 테두리의 모서리 값을 같은 기준으로 맞춘다. */
-function getGridCorners(edges: GridEdges, mirrored = false): ViewStyle {
-  const left = mirrored ? edges.right : edges.left;
-  const right = mirrored ? edges.left : edges.right;
-  return {
-    borderRadius: 0,
-    borderTopLeftRadius: !edges.top && !left ? lightFridgeSurfaces.radius : 0,
-    borderTopRightRadius: !edges.top && !right ? lightFridgeSurfaces.radius : 0,
-    borderBottomLeftRadius: !edges.bottom && !left ? lightFridgeSurfaces.radius : 0,
-    borderBottomRightRadius: !edges.bottom && !right ? lightFridgeSurfaces.radius : 0,
-  };
+/** 오른쪽 문과 아래 단이 있는 방향에만 문 사이 여백을 둔다. */
+function getGridEdges(row: RefrigeratorDraft['rows'][number], rowIndex: number, rowCount: number, doorId: string): GridEdges {
+  return { bottom: rowIndex < rowCount - 1, right: row.doors[row.doors.length - 1].id !== doorId };
 }
 
 const HINGE_LENGTH = 14;
@@ -167,7 +150,7 @@ function getRowBounds(canvasHeight: number, count: number, index: number) {
 }
 
 /** 실측 크기로 수납 없음의 X선을 그리고, 선택 콜백이 없는 홈에서는 읽기 전용으로 둔다. */
-export function DoorWithoutStorage({ label, selected, storageMode, cornerStyle, areaHeader, onPress }: {
+function DoorWithoutStorage({ label, selected, storageMode, cornerStyle, areaHeader, onPress }: {
   label: string; selected: boolean; onPress?: () => void;
   storageMode?: StorageMode | null;
   cornerStyle?: ViewStyle;
@@ -249,7 +232,7 @@ function InteriorArea({ area, layout, now, compact, selected, storageMode, corne
           cornerStyle={cornerStyle} areaHeader={header} onPress={onSelectArea ? () => onSelectArea(area.id) : undefined} />
       ) : <FridgeMap areas={[area]} positions={positions}
         ingredients={layout.ingredients} now={now} selectedAreaId={onSelectArea && selected ? area.id : undefined} showIngredientCounts={!onSelectArea}
-        showAreaLabels={false} minAreaHeight={0} fitHeight storageMode={storageMode} cornerStyle={cornerStyle}
+        minAreaHeight={0} storageMode={storageMode} cornerStyle={cornerStyle}
         compact={compact} style={styles.areaMap} areaHeader={header}
         selectedSlotIndex={selectedSlotIndex} selectedPositionId={selectedPositionId} markedPositionId={markedPositionId} onSelectSlot={onSelectSlot}
         disabled={disabled}
@@ -260,14 +243,13 @@ function InteriorArea({ area, layout, now, compact, selected, storageMode, corne
 }
 
 /** 문 앞·뒷면을 같은 경첩으로 회전하고, 포켓 내부는 전환 중에도 유지하되 조작은 열림 완료 후 허용한다. */
-function FridgeDoor({ door, label, phase, progress, selected, storageMode, style, onSelect, unfoldOffset = 0, bodyWidth, sourceSize, gridEdges, ingredientCounts, modeArt, doorGaps, children }: {
+function FridgeDoor({ door, label, phase, progress, selected, storageMode, style, onSelect, unfoldOffset = 0, bodyWidth, sourceSize, gridEdges, ingredientCounts, modeArt, children }: {
   door: DraftDoor; label: string; phase: FridgeFocusPhase; progress: Animated.Value; selected: boolean; storageMode: StorageMode | null;
   style: AreaFrame; onSelect: () => void; unfoldOffset?: number; children?: ReactNode;
   bodyWidth?: number;
   sourceSize?: { width: number; height: number };
-  gridEdges?: GridEdges;
+  gridEdges: GridEdges;
   ingredientCounts?: IngredientCounts;
-  doorGaps?: boolean;
   // 합친 본체는 첫 문에만 왼쪽 아이콘을 두고, 지정하지 않으면 손잡이 위치를 따른다.
   modeArt?: 'left' | 'hidden';
 }) {
@@ -285,14 +267,11 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
   const artSize = Math.max(12, Math.min(22, (sourceSize?.width ?? leafWidth) * 0.16, (sourceSize?.height ?? faceHeight) * 0.18));
   const handleOnLeft = !drawer && !leftHinge;
   const modeStyle = getFridgeSurfaceStyle(storageMode, 'exterior', theme);
-  const contactColor = theme.colors.doorContact;
-  const gridCorners = doorGaps ? HOME_DOOR_CORNERS : gridEdges ? getGridCorners(gridEdges) : undefined;
-  const backCorners = doorGaps ? HOME_DOOR_CORNERS : gridEdges ? getGridCorners(gridEdges, true) : undefined;
-  const gridStyle: ViewStyle | undefined = gridEdges ? {
-    ...gridCorners, borderWidth: 0,
-    ...(gridEdges.right && (doorGaps ? { marginRight: 4 } : { borderRightWidth: 4, borderRightColor: contactColor })),
-    ...(gridEdges.bottom && (doorGaps ? { marginBottom: 4 } : { borderBottomWidth: 4, borderBottomColor: contactColor })),
-  } : undefined;
+  const gridStyle: ViewStyle = {
+    ...HOME_DOOR_CORNERS, borderWidth: 0,
+    ...(gridEdges.right && { marginRight: 4 }),
+    ...(gridEdges.bottom && { marginBottom: 4 }),
+  };
 
   return (
     <View pointerEvents="box-none" style={[styles.door, style, bodyWidth !== undefined && {
@@ -300,7 +279,7 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
     }, drawer && styles.drawerClip]}>
       <Animated.View pointerEvents={closed ? 'auto' : 'none'} accessibilityElementsHidden={!closed}
         importantForAccessibility={closed ? 'auto' : 'no-hide-descendants'}
-        style={[styles.doorFace, gridCorners, {
+        style={[styles.doorFace, HOME_DOOR_CORNERS, {
           left: style.paddingLeft, right: style.paddingRight, top: verticalPadding, bottom: verticalPadding,
           transformOrigin: drawer ? 'center center' : door.side === 'LEFT_DOOR' ? 'left center' : 'right center',
           transform: drawer ? [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, style.height] }) }]
@@ -312,7 +291,7 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
           style={[styles.exteriorFace, modeStyle, gridStyle]}>
           {modeArt !== 'hidden' ? (
             <DoorModeArt storageMode={storageMode} size={artSize} handleOnLeft={modeArt === 'left' ? false : handleOnLeft}
-              style={gridCorners} />
+              style={HOME_DOOR_CORNERS} />
           ) : null}
           {ingredientCounts && ingredientCounts.total > 0 ? (
             <IngredientCountBadges counts={ingredientCounts} placement={handleOnLeft ? 'top-right' : 'top-left'}
@@ -328,14 +307,14 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
       {!drawer && children ? (
         <Animated.View pointerEvents={phase === 'open' ? 'auto' : 'none'} accessibilityElementsHidden={phase !== 'open'}
           importantForAccessibility={phase === 'open' ? 'auto' : 'no-hide-descendants'}
-          style={[styles.doorBack, backCorners, { width: bodyWidth !== undefined ? '100%' : leafWidth, top: verticalPadding, bottom: verticalPadding,
+          style={[styles.doorBack, HOME_DOOR_CORNERS, { width: bodyWidth !== undefined ? '100%' : leafWidth, top: verticalPadding, bottom: verticalPadding,
             left: bodyWidth !== undefined ? (leftHinge ? '-100%' : '100%')
               : leftHinge ? style.paddingLeft - leafWidth : Number(style.width) - style.paddingRight,
             transformOrigin: leftHinge ? 'right center' : 'left center',
             transform: [{ perspective: 1200 }, { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, unfoldOffset] }) },
               { rotateY: progress.interpolate({ inputRange: [0, 1], outputRange: [leftHinge ? '180deg' : '-180deg', '0deg'] }) }],
           }]}>
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.exteriorFace, modeStyle, backCorners]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.exteriorFace, modeStyle, HOME_DOOR_CORNERS]} />
           <View pointerEvents={phase === 'open' ? 'auto' : 'none'} accessibilityElementsHidden={phase !== 'open'}
             importantForAccessibility={phase === 'open' ? 'auto' : 'no-hide-descendants'}
             style={StyleSheet.absoluteFill}>{children}</View>
@@ -346,13 +325,12 @@ function FridgeDoor({ door, label, phase, progress, selected, storageMode, style
 }
 
 /** 같은 본체의 닫힌 문을 함께 선택 표시하고, 본체 전체의 화면 좌표를 측정해 중앙 보기를 연다. */
-function FridgeCompartment({ group, row, rowIndex, rowCount, layout, now, selectedAreaId, focus, width, top, height, canvasHeight, onSelectArea, onFocus, doorGaps }: {
+function FridgeCompartment({ group, row, rowIndex, rowCount, layout, now, selectedAreaId, focus, width, top, height, canvasHeight, onSelectArea, onFocus }: {
   group: BodyGeometry; row: RefrigeratorDraft['rows'][number]; rowIndex: number; rowCount: number;
   layout?: FridgeLayout; now?: Date;
   selectedAreaId?: string; width: number; top: number; height: number; canvasHeight: number;
   onSelectArea: FridgeInteriorMapProps['onSelectArea'];
   focus: FridgeInteriorMapProps['focus']; onFocus: FridgeInteriorMapProps['onFocus'];
-  doorGaps?: boolean;
 }) {
   const { mode } = useAppTheme();
   const styles = getStyles(mode);
@@ -379,10 +357,10 @@ function FridgeCompartment({ group, row, rowIndex, rowCount, layout, now, select
       width: group.width * width, height, opacity: focus?.areaId === body.id ? 0 : 1 }, (selectedBody || selectedDoor) && styles.selectedArea]}>
       {group.doors.map(({ door, left, width: doorWidth }) => (
         <FridgeDoor key={door.id} door={door} phase="closed" progress={progress} selected={selectedBody || selectedDoor}
-          storageMode={body.storageMode} doorGaps={doorGaps}
+          storageMode={body.storageMode}
           modeArt={body.doorIds.length > 1 ? door.id === group.doors[0].door.id ? 'left' : 'hidden' : undefined}
           ingredientCounts={door.id === group.doors[0].door.id ? counts : undefined}
-          gridEdges={getGridEdges(row, rowIndex, rowCount, [door.id])}
+          gridEdges={getGridEdges(row, rowIndex, rowCount, door.id)}
           label={`${getDraftAreaLocation(row, rowIndex, door.id, t)} ${door.kind === 'DRAWER' ? t('fridge.drawer') : t(areaNames[door.side])}${countLabel}`}
           onSelect={() => { onSelectArea(door.kind === 'DRAWER' ? body.id : door.id); showArea(door); }}
           style={{ left: (left - group.left) * width, width: doorWidth * width, height,
@@ -565,7 +543,7 @@ function FridgeScrollHint({ enabled, viewport, onSeen }: {
 /** 연결된 문은 함께 펼치고, 홈은 칸 선택·등록과 편집은 영역 선택을 호출자에게 전달한다. */
 export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase, selectedAreaId,
   scrollHintEnabled = false, scrollHintBlocked = false, onScrollHintSeen, onPhaseChange, onClose, onSelectArea,
-  selectedSlotIndex, selectedPositionId, markedPositionId, onSelectSlot, sizeViewport, ingredients, now, flushVerticalEdges = false, bottomToolbarHeight, doorGaps = true }: {
+  selectedSlotIndex, selectedPositionId, markedPositionId, onSelectSlot, sizeViewport, ingredients, now, flushVerticalEdges = false, bottomToolbarHeight }: {
   draft: FridgeInteriorMapProps['draft']; target: FridgeFocusTarget; viewport: LayoutRectangle; phase: FridgeFocusPhase;
   ingredients?: Ingredient[];
   now?: Date;
@@ -573,7 +551,6 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
   sizeViewport?: FridgeDiagramSize;
   flushVerticalEdges?: boolean;
   bottomToolbarHeight?: number;
-  doorGaps?: boolean;
   selectedAreaId?: string; onPhaseChange: (phase: FridgeFocusPhase) => void; onClose: () => void;
   scrollHintEnabled?: boolean; scrollHintBlocked?: boolean; onScrollHintSeen?: () => void;
   onSelectArea?: FridgeInteriorMapProps['onSelectArea'];
@@ -678,7 +655,6 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
 
   if (!geometry) return null;
   const { row, rowIndex, group, body, pockets, doors } = geometry;
-  const bodyCorners = doorGaps ? HOME_DOOR_CORNERS : getGridCorners(getGridEdges(row, rowIndex, draft.rows.length, group.body.doorIds));
   const hasScrollView = scrollable || verticalScrollable;
   const closingOffset = phase === 'closing' && closingScrollPosition?.key === scrollKey ? closingScrollPosition : null;
   const scrollShift = scrollable && closingOffset ? Math.min(closingOffset.x, maxScrollX) - initialScrollX : 0;
@@ -731,12 +707,12 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
       </Animated.View>
       <Animated.View style={[styles.compartment, panelStyle(body)]}>
         {/* 문 사이 여백에 내부가 먼저 보이지 않도록 열리는 동안 함께 나타낸다. */}
-        <Animated.View style={[StyleSheet.absoluteFill, doorGaps && {
+        <Animated.View style={[StyleSheet.absoluteFill, {
           opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
         }]}>
           <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             style={[StyleSheet.absoluteFill, styles.bodyFrame,
-              getFridgeSurfaceStyle(group.body.storageMode, 'interior', theme), bodyCorners]}>
+              getFridgeSurfaceStyle(group.body.storageMode, 'interior', theme), HOME_DOOR_CORNERS]}>
             <View style={[styles.bodyCavity, {
               backgroundColor: group.body.storageMode ? fridgeDoorColors[group.body.storageMode].frame : fridgeSurfaces.frame,
             }]} />
@@ -749,14 +725,14 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
               selectedSlotIndex={selectedAreaId === area.id ? selectedSlotIndex : undefined} disabled={!onSelectArea && !open}
               onSelectSlot={onSelectSlot && (!onSelectArea || open && selectedSlotIndex !== undefined)
                 ? (index, positionId) => { if (open) onSelectSlot(area.id, index, positionId); } : undefined}
-              cornerStyle={bodyCorners} compact={body.width < 120} onSelectArea={onSelectArea} />
+              cornerStyle={HOME_DOOR_CORNERS} compact={body.width < 120} onSelectArea={onSelectArea} />
           </View>
         </Animated.View>
         {doors.map(({ door, frame, pocket, unfoldOffset }) => {
-          const gridEdges = getGridEdges(row, rowIndex, draft.rows.length, [door.id]);
+          const gridEdges = getGridEdges(row, rowIndex, draft.rows.length, door.id);
           return (
             <FridgeDoor key={door.id} door={door} label={`${getDraftAreaLocation(row, rowIndex, door.id, t)} ${t(areaNames[door.side])}`}
-              phase={phase} progress={progress} bodyWidth={body.width} gridEdges={gridEdges} doorGaps={doorGaps}
+              phase={phase} progress={progress} bodyWidth={body.width} gridEdges={gridEdges}
               sourceSize={{ width: body.fromWidth * frame.width / body.width, height: body.fromHeight }}
               selected={target.returnAreaId === group.body.id || group.body.doorIds.includes(target.returnAreaId)}
               storageMode={group.body.storageMode}
@@ -770,7 +746,7 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
                 markedPositionId={markedPositionId}
                 selectedSlotIndex={!onSelectArea && selectedAreaId === door.id ? selectedSlotIndex : undefined} disabled={!onSelectArea && !open}
                 onSelectSlot={!onSelectArea && onSelectSlot ? (index, positionId) => { if (open) onSelectSlot(door.id, index, positionId); } : undefined}
-                cornerStyle={doorGaps ? HOME_DOOR_CORNERS : getGridCorners(gridEdges, true)} onSelectArea={onSelectArea} /> : null}
+                cornerStyle={HOME_DOOR_CORNERS} onSelectArea={onSelectArea} /> : null}
             </FridgeDoor>
           );
         })}
@@ -834,7 +810,7 @@ export function FridgeFocusView({ draft, target, viewport, overlayHeight, phase,
 
 /** 닫힌 도면은 공통 크기 기준으로 배치하고, 중앙 보기로 이동한 영역은 원래 자리에서 숨긴다. */
 export function FridgeInteriorMap({ draft, ingredients, now, selectedAreaId, onSelectArea, focus, onFocus, fitHeight = false, layoutSize,
-  scrollVertically = false, onCanvasOffsetChange, doorGaps = true, requestedPosition }: FridgeInteriorMapProps) {
+  scrollVertically = false, onCanvasOffsetChange, requestedPosition }: FridgeInteriorMapProps) {
   const { mode } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -867,7 +843,7 @@ export function FridgeInteriorMap({ draft, ingredients, now, selectedAreaId, onS
         return rowGeometry.groups.map(group => (
           <FridgeCompartment key={group.body.id} group={group} row={draft.rows[rowIndex]} rowIndex={rowIndex} rowCount={draft.rows.length} layout={layout} now={now}
             selectedAreaId={selectedAreaId} focus={focus} onFocus={onFocus} width={mapWidth} top={bounds.top} height={bounds.height} canvasHeight={mapHeight}
-            onSelectArea={onSelectArea} doorGaps={doorGaps} />
+            onSelectArea={onSelectArea} />
         ));
       }) : null}
     </View>
