@@ -10,7 +10,7 @@ import type { StorageMode } from '@/features/fridge/model/fridgeLayout';
 
 interface EmptyListStateProps {
   message: string;
-  description: string;
+  description?: string;
   storageMode?: StorageMode | null;
 }
 
@@ -26,7 +26,7 @@ export function EmptyListState({ message, description, storageMode }: EmptyListS
       </View>
       <View style={styles.messageContainer}>
         <Text style={styles.message}>{message}</Text>
-        <Text style={styles.description}>{description}</Text>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
     </View>
   );

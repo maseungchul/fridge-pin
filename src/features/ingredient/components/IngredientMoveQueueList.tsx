@@ -5,7 +5,8 @@
  */
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
+import type { ComponentRef } from 'react';
+import { Alert, Modal, Pressable, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
@@ -60,6 +61,24 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
   const { selectedIds, setSelectedIds } = selection;
   const allSelected = ingredients.length > 0 && ingredients.every(item => selectedIds?.includes(item.id));
   const title = t(unassigned ? 'unassigned.label' : 'queue.pending');
+  const helpButton = useRef<ComponentRef<typeof View>>(null);
+  const [helpAnchor, setHelpAnchor] = useState<{ x: number; bottom: number } | null>(null);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const minLeft = insets.left + spacing.md;
+  const maxRight = width - insets.right - spacing.md;
+  const tooltipWidth = Math.min(280, maxRight - minLeft);
+  const tooltipLeft = helpAnchor ? Math.max(minLeft, Math.min(helpAnchor.x - tooltipWidth / 2, maxRight - tooltipWidth)) : minLeft;
+
+  function openHelp() {
+    helpButton.current?.measureInWindow((x, y, buttonWidth, buttonHeight) => {
+      if (buttonWidth > 0) setHelpAnchor({ x: x + buttonWidth / 2, bottom: y + buttonHeight });
+    });
+  }
+
+  function closeHelp() {
+    setHelpAnchor(null);
+  }
 
   return (
     <View style={styles.header}>
@@ -71,9 +90,41 @@ export function IngredientMoveQueueHeader({ ingredients, selection, disabled, un
           <Image source={selectedIds ? require('../../../../assets/ingredient-select-all.svg') : require('../../../../assets/ingredient-select.svg')} style={{ width: COMPACT_HEADER_ICON_SIZE, height: COMPACT_HEADER_ICON_SIZE }} contentFit="contain" tintColor={allSelected ? colors.chilled : colors.text} accessible={false} />
         </FeedbackPressable>
       </View>
-      <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleGroup}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>{title}</Text>
+      <View style={styles.titleGroup}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>{title}</Text>
+        {unassigned ? (
+          <View ref={helpButton} collapsable={false}>
+            <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('unassigned.help')}
+              accessibilityState={{ expanded: helpAnchor !== null }} onPress={openHelp} style={styles.helpButton}>
+              <View style={styles.helpIcon} accessible={false}>
+                <Text allowFontScaling={false} style={styles.helpMark}>?</Text>
+              </View>
+            </FeedbackPressable>
+          </View>
+        ) : null}
       </View>
+      {helpAnchor ? (
+        // 바깥 터치는 말풍선만 닫고 시트의 버튼이나 목록으로 전달하지 않는다.
+        <Modal transparent visible animationType="fade" presentationStyle="overFullScreen"
+          statusBarTranslucent navigationBarTranslucent onRequestClose={closeHelp}>
+          <View style={styles.helpOverlay} accessibilityViewIsModal onAccessibilityEscape={closeHelp}>
+            <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
+              accessibilityLabel={t('common.close')} onPress={closeHelp} />
+            <View style={[styles.helpBubble, {
+              width: tooltipWidth,
+              top: helpAnchor.bottom + spacing.xs,
+              left: tooltipLeft,
+            }]}>
+              <View pointerEvents="none" style={[styles.helpPointer, {
+                left: Math.max(12, Math.min(helpAnchor.x - tooltipLeft - 4, tooltipWidth - 20)),
+              }]} />
+              <Text accessibilityLiveRegion="polite" style={styles.helpText}>
+                {t(ingredients.length > 0 ? 'unassigned.guide' : 'unassigned.emptyGuide')}
+              </Text>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
       <View style={styles.headerRight}>
         {selectedIds ? (
           <FeedbackPressable accessibilityRole="button" accessibilityLabel={t('ingredient.cancelSelection')}
@@ -107,7 +158,6 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
   const removalPending = useRef(false);
   const { selectedIds, setSelectedIds, toggleItem } = selection;
   const unassigned = !!getSourcePath;
-  const showGuide = unassigned && !!onRemove;
   const targets = ingredients.filter(item => selectedIds?.includes(item.id));
 
   function requestRemoval() {
@@ -143,8 +193,6 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
 
   return (
     <>
-      {showGuide && ingredients.length > 0
-        ? <Text style={styles.guide}>{t('unassigned.guide')}</Text> : null}
       <ListCountSummary total={ingredients.length}
         selectedCount={selectedIds ? targets.length : undefined} />
       <List sections={sections} extraData={selectedIds} keyExtractor={item => item.id} stickySectionHeadersEnabled
@@ -153,7 +201,7 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
         style={[styles.list, ingredients.length > 0 && styles.listWithCount]}
         contentContainerStyle={[ingredients.length === 0 ? styles.empty : undefined, { paddingBottom: selectedIds && onRemove ? 0 : insets.bottom }]}
         ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}
-          description={t(unassigned ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
+          description={unassigned ? (onRemove ? undefined : t('unassigned.emptyGuide')) : t('queue.emptyGuide')} />}
         renderSectionHeader={({ section }) => <View style={styles.sectionHeader}>
           <IngredientLocationBreadcrumb path={section.path} sectionHeader />
         </View>}
@@ -214,7 +262,17 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   listWithCount: { marginTop: 3 },
   sectionHeader: { paddingBottom: 3, backgroundColor: colors.surface },
   sectionSpacing: { height: spacing.lg },
-  guide: { paddingHorizontal: spacing.md, paddingTop: spacing.md, color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+  helpButton: { width: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  helpIcon: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: colors.textMuted,
+    alignItems: 'center', justifyContent: 'center' },
+  helpMark: { color: colors.textMuted, fontSize: 12, lineHeight: 14, fontWeight: '700', includeFontPadding: false },
+  helpOverlay: { flex: 1 },
+  helpBubble: { position: 'absolute', paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
+    borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.sage, backgroundColor: colors.chilledBackground },
+  helpPointer: { position: 'absolute', top: -4, width: 8, height: 8, transform: [{ rotate: '45deg' }],
+    backgroundColor: colors.chilledBackground, borderColor: colors.sage,
+    borderTopWidth: StyleSheet.hairlineWidth, borderLeftWidth: StyleSheet.hairlineWidth },
+  helpText: { color: colors.text, fontSize: 14, lineHeight: 21 },
   selectableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   selectableItem: { flexDirection: 'column', alignItems: 'stretch' },
   selectableDetails: { flex: 1 },

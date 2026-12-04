@@ -146,6 +146,7 @@ export const ja: Record<keyof typeof ko, string> = {
   'queue.pending': '移動待ち',
   'unassigned.title': '保存場所未設定 {count}件',
   'unassigned.label': '保存場所未設定',
+  'unassigned.help': '保存場所未設定の説明',
   'unassigned.guide': '冷蔵庫の構成変更で保存場所がなくなった食材です。食材を選んで新しい場所を指定してください。',
   'unassigned.emptyTitle': '保存場所を指定する食材はありません。',
   'unassigned.emptyGuide': '冷蔵庫の構成変更で保存場所がなくなった食材がここに表示されます。',

@@ -144,6 +144,7 @@ export const ko = {
   'queue.pending': '이동 대기',
   'unassigned.title': '위치 미지정 {count}개',
   'unassigned.label': '위치 미지정',
+  'unassigned.help': '위치 미지정 설명',
   'unassigned.guide': '도면 변경으로 보관 위치가 사라진 재료입니다. 재료를 선택해 새 위치를 지정해 주세요.',
   'unassigned.emptyTitle': '위치를 지정할 재료가 없어요.',
   'unassigned.emptyGuide': '도면 변경으로 보관 위치가 사라진 재료가 여기에 표시돼요.',
