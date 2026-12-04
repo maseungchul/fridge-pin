@@ -210,9 +210,9 @@ export function IngredientSearchScreen({ navigation, onSelectIngredient }: Ingre
     else onSelectIngredient(ingredientId);
   }, [navigation, onSelectIngredient]);
 
-  const renderResult = useCallback<ListRenderItem<SearchResult>>(({ item: { ingredient, path, tags } }) => {
+  const renderResult = useCallback<ListRenderItem<SearchResult>>(({ item: { ingredient, path, tags }, index }) => {
     return (
-      <View>
+      <View style={index > 0 ? styles.resultAfterDivider : undefined}>
         <IngredientLocationBreadcrumb path={path} />
         <FeedbackPressable feedback="none" accessibilityRole="button" accessibilityState={{ disabled: isPending }} interactionBlocked={isPending}
           onPress={() => closeSearch(ingredient.id)} scaleContentStyle={styles.result}
@@ -300,7 +300,8 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   empty: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
     paddingVertical: spacing.md },
-  resultDivider: { marginHorizontal: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  resultDivider: { height: 1, marginHorizontal: spacing.md, backgroundColor: colors.border },
+  resultAfterDivider: { paddingTop: spacing.md - spacing.xs },
   resultDetails: { flex: 1, minWidth: 0 },
   resultText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },
   matchTags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
