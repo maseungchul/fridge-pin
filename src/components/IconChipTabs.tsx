@@ -43,7 +43,7 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
 }
 
 const getTabStyles = createThemedStyles(({ colors }) => StyleSheet.create({
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg },
   tab: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
   indicator: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
   selectedIndicator: { backgroundColor: colors.chilled },
