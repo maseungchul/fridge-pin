@@ -15,7 +15,7 @@ export const ja: Record<keyof typeof ko, string> = {
   'tabs.search': '検索',
   'tabs.shopping': '買い物',
   'tabs.more': 'その他',
-  'shopping.plannedTab': 'リスト',
+  'shopping.plannedTab': '購入予定',
   'shopping.purchasedTab': '購入済み',
   'shopping.undoPurchase': '購入済みを取り消す',
   'shopping.purchaseError': '購入状態を変更できませんでした。リストを確認してもう一度お試しください。',

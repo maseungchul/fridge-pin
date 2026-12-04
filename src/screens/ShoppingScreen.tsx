@@ -3,7 +3,7 @@
  * 장보기 목록을 관리하고, 등록할 구매 완료 품목을 홈 도면의 가져오기 패널로 전달한다.
  */
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -93,11 +93,6 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
     return () => { cancelLoad(); setIsSelecting(false); setSelectedIds([]); };
   }, [cancelLoad, loadItems]));
 
-  // 하단 장보기 탭을 다시 눌러도 구매 예정 목록부터 보여 준다.
-  useEffect(() => navigation.addListener('tabPress', () => {
-    setActiveTab('planned');
-  }), [navigation]);
-
   const requestDelete = useCallback(() => {
     if (processing.current || openingRegistration.current || selectedIds.length === 0) return;
     const targets = selectedIds;
@@ -184,7 +179,7 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
         </FeedbackPressable> : <View style={[styles.headerButton, styles.rightButton]} />}
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
-        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} chipStyle={styles.listTab} />
+        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} />
       {!isLoading && !hasLoadError && !isPlannedTab && isSelecting && !hasRefrigerator ? (
         <View style={styles.registrationHint}>
           <Image source={require('../../assets/icon-important.svg')} style={styles.registrationHintIcon}
@@ -237,8 +232,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   leftButton: { marginLeft: -HEADER_ICON_INSET },
   rightButton: { marginRight: -HEADER_ICON_INSET },
-  listTabs: { marginHorizontal: spacing.md, marginTop: 12, marginBottom: spacing.xs },
-  listTab: { paddingHorizontal: spacing.md },
+  listTabs: { marginHorizontal: spacing.md, marginBottom: spacing.xs },
   listContent: { paddingBottom: spacing.lg },
   registrationHint: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

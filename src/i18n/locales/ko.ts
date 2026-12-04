@@ -13,7 +13,7 @@ export const ko = {
   'tabs.search': '검색',
   'tabs.shopping': '장보기',
   'tabs.more': '더보기',
-  'shopping.plannedTab': '목록',
+  'shopping.plannedTab': '구매 예정',
   'shopping.purchasedTab': '구매 완료',
   'shopping.undoPurchase': '구매 완료 취소',
   'shopping.purchaseError': '구매 상태를 변경하지 못했습니다. 목록을 확인한 뒤 다시 시도해 주세요.',

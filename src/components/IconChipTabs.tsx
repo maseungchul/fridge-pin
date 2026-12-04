@@ -1,6 +1,6 @@
 /**
  * @file
- * IconChipTabs는 문구와 선택적인 아이콘을 표시하는 탭 전환 UI다.
+ * IconChipTabs는 활성 탭을 작은 원으로 표시하는 탭 전환 UI다.
  * 활성 탭과 전환 동작은 사용하는 화면에서 관리한다.
  */
 import { StyleSheet, Text, View } from 'react-native';
@@ -21,7 +21,7 @@ interface IconChipTabsProps<TabId extends string> {
 
 export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, interactionBlocked = false, style, chipStyle }: IconChipTabsProps<TabId>) {
   const { mode, colors } = useAppTheme();
-  const styles = getIconChipTabStyles(mode);
+  const styles = getTabStyles(mode);
 
   return (
     <View accessibilityRole="tablist" style={[styles.tabs, style]}>
@@ -30,7 +30,8 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
         return (
           <FeedbackPressable key={id} accessibilityRole="tab" accessibilityLabel={label}
             accessibilityState={{ selected, disabled: interactionBlocked }} interactionBlocked={interactionBlocked}
-            hitSlop={2} onPress={() => onChange(id)} style={[styles.chip, selected && styles.selectedChip, chipStyle]}>
+            onPress={() => onChange(id)} style={[styles.tab, chipStyle]}>
+            <View style={[styles.indicator, selected && styles.selectedIndicator]} />
             {icon != null && <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
               tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />}
             <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
@@ -41,7 +42,17 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
   );
 }
 
-// 탭과 설정 선택지가 같은 캡슐 모양과 선택 색을 사용한다.
+const getTabStyles = createThemedStyles(({ colors }) => StyleSheet.create({
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
+  tab: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
+  indicator: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
+  selectedIndicator: { backgroundColor: colors.chilled },
+  icon: { flexShrink: 0 },
+  label: { flexShrink: 1, color: colors.textMuted, fontSize: 15, fontWeight: '600' },
+  selectedLabel: { color: colors.chilled },
+}));
+
+// 냉장고 구역과 칸 구조 선택지가 같은 캡슐 모양과 선택 색을 사용한다.
 export const getIconChipTabStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
