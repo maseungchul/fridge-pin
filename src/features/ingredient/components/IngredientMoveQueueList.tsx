@@ -155,7 +155,7 @@ export function IngredientMoveQueueList({ fullScreen = false, ingredients, layou
         ListEmptyComponent={<EmptyListState message={t(unassigned ? 'unassigned.emptyTitle' : onRemove ? 'queue.emptyTitle' : 'queue.importEmpty')}
           description={t(unassigned ? 'unassigned.emptyGuide' : 'queue.emptyGuide')} />}
         renderSectionHeader={({ section }) => <View style={styles.sectionHeader}>
-          <IngredientLocationBreadcrumb path={section.path} sectionHeader />
+          <IngredientLocationBreadcrumb path={section.path} sectionHeader showFridgeIcon={unassigned} />
         </View>}
         renderSectionFooter={({ section }) => section === sections[sections.length - 1]
           ? null : <View style={styles.sectionSpacing} />}
