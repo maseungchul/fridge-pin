@@ -29,7 +29,7 @@ import { getIngredientExpirationStatus } from '@/features/ingredient/model/ingre
 import { getUnassignedIngredientSourcePath, IngredientMoveQueueList, useMoveQueueSelection } from '@/features/ingredient/components/IngredientMoveQueueList';
 import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueueProvider';
 import { PurchasedItemPicker } from '@/features/shopping/components/PurchasedItemPicker';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, listItemTypography } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { HEADER_CONTENT_HEIGHT, COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles } from '@/theme/headerStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
@@ -516,10 +516,10 @@ const getStyles = createThemedStyles(({ colors, ingredientBadgeColors }, mode) =
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   itemTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  itemName: { flexShrink: 1, color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
+  itemName: { ...listItemTypography.name, flexShrink: 1, color: colors.text },
   queuedBadge: { alignSelf: 'flex-start', color: colors.chilled, backgroundColor: colors.chilledBackground, fontSize: 12, overflow: 'hidden',
     lineHeight: 16, marginTop: 2, paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: 6 },
-  quantity: { fontSize: 17, fontWeight: '400' },
-  memo: { color: colors.textMuted, fontSize: 15 },
+  quantity: listItemTypography.quantity,
+  memo: { ...listItemTypography.detail, color: colors.textMuted },
   expirationDate: { color: ingredientBadgeColors.unknown, fontSize: 14, lineHeight: 24, textAlign: 'right', fontVariant: ['tabular-nums'] },
 }));

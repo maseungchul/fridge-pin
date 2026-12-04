@@ -28,7 +28,7 @@ import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { COMPACT_HEADER_ICON_SIZE, HEADER_CONTENT_HEIGHT, getCompactHeaderStyles } from '@/theme/headerStyles';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { TAG_ICON_GAP, createThemedStyles, spacing } from '@/theme/tokens';
+import { TAG_ICON_GAP, createThemedStyles, listItemTypography, spacing } from '@/theme/tokens';
 
 const SEARCH_DELAY_MS = 250;
 const SEARCH_TEXT_LINE_HEIGHT = 22;
@@ -308,8 +308,8 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     borderRadius: 12, paddingHorizontal: spacing.xs, paddingVertical: 3 },
   resultTagIcon: { marginRight: TAG_ICON_GAP },
   matchTagText: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
-  name: { color: colors.text, fontSize: 16 },
-  quantity: { color: colors.text, fontSize: 14, marginLeft: spacing.sm },
+  name: { ...listItemTypography.name, color: colors.text },
+  quantity: { ...listItemTypography.quantity, color: colors.text, marginLeft: spacing.sm },
   namePart: { position: 'relative', flexShrink: 1 },
   highlight: { fontWeight: '700', color: colors.chilled },
   highlightLine: { position: 'absolute', left: 0, right: 0, bottom: -3, height: 1.5, borderRadius: 1, backgroundColor: colors.chilled },

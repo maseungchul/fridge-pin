@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { FeedbackPressable } from '@/components/FeedbackPressable';
 import type { ShoppingItem } from '@/db/shoppingRepository';
 import { useTranslation } from '@/i18n/LanguageProvider';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, listItemTypography } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 interface ShoppingItemRowProps {
@@ -49,7 +49,7 @@ const getStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   itemDetails: { flex: 1, gap: spacing.xs },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
-  name: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  quantity: { fontSize: 17, fontWeight: '400' },
-  memo: { color: colors.textMuted, fontSize: 15 },
+  name: { ...listItemTypography.name, color: colors.text },
+  quantity: listItemTypography.quantity,
+  memo: { ...listItemTypography.detail, color: colors.textMuted },
 }));

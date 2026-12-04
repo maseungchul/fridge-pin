@@ -23,7 +23,7 @@ import { useTranslation } from '@/i18n/LanguageProvider';
 import { getErrorMessage } from '@/i18n/errors';
 import { formatDate } from '@/i18n/translations';
 import { HEADER_CONTENT_HEIGHT, COMPACT_HEADER_ICON_INSET, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles } from '@/theme/headerStyles';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, listItemTypography } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 type RestoreRecord = Pick<ConsumedIngredient, 'id' | 'consumedAt'>;
@@ -258,7 +258,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   itemContent: { flex: 1, gap: spacing.xs },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
-  name: { color: colors.text, fontSize: 17, fontWeight: '600' },
-  quantity: { fontWeight: '400' },
-  detail: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
+  name: { ...listItemTypography.name, color: colors.text },
+  quantity: listItemTypography.quantity,
+  detail: { ...listItemTypography.detail, color: colors.textMuted },
 }));

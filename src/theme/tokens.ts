@@ -163,6 +163,13 @@ export const TAG_ICON_GAP = 2;
 
 export const pressedOpacity = 0.6;
 
+// 재료와 쇼핑 목록에서 항목 이름, 수량, 보조 정보의 글자 크기를 맞춘다.
+export const listItemTypography = {
+  name: { fontSize: 16 },
+  quantity: { fontSize: 14 },
+  detail: { fontSize: 15, lineHeight: 21 },
+} as const;
+
 export const spacing = {
   xs: 6,
   sm: 10,

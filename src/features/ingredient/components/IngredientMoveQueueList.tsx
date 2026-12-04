@@ -18,7 +18,7 @@ import type { FridgeLayout } from '@/features/fridge/model/fridgeLayout';
 import { IngredientLocationBreadcrumb } from '@/features/ingredient/components/IngredientLocationBreadcrumb';
 import type { Ingredient } from '@/features/ingredient/model/ingredient';
 import { getIngredientExpirationStatus } from '@/features/ingredient/model/ingredient';
-import { spacing, createThemedStyles } from '@/theme/tokens';
+import { spacing, createThemedStyles, listItemTypography } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { getErrorMessage } from '@/i18n/errors';
@@ -221,9 +221,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.md,
     paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   labels: { flex: 1, gap: spacing.xs },
-  name: { color: colors.text, fontSize: 16 },
-  quantity: { color: colors.text, fontSize: 14 },
-  detail: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
+  name: { ...listItemTypography.name, color: colors.text },
+  quantity: listItemTypography.quantity,
+  detail: { ...listItemTypography.detail, color: colors.textMuted },
   selectionCircleContainer: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   selectionCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.textMuted },
   empty: { flexGrow: 1, justifyContent: 'center' },
