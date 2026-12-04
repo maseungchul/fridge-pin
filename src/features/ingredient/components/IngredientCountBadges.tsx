@@ -1,7 +1,7 @@
 /**
  * @file
  * 도면·칸의 기한 상태별 재료 건수를 호출자가 정한 위치에 묶어 표시한다.
- * 홈은 세로·내부는 가로로 상태색을 연결하고, 범례는 숫자 없이 큰 상태 아이콘을 사용한다.
+ * 홈은 세로·내부는 가로로 상태색을 연결하고, 범례에도 같은 배지를 사용한다.
  */
 import { StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -11,8 +11,8 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { defaultTranslate } from '@/i18n/translations';
 import type { Translator } from '@/i18n/translations';
 
-export const INGREDIENT_BADGE_SIZE = 28;
-const countBadgeSize = 30;
+export const INGREDIENT_BADGE_SIZE = 30;
+const countBadgeSize = INGREDIENT_BADGE_SIZE;
 const countBadgeGap = 2;
 const badgeKinds = ['normal', 'warning', 'expired', 'unknown'] as const;
 // 도면에서 쓰는 상태 모양을 범례에서도 같은 SVG로 표시한다.
@@ -48,21 +48,18 @@ export function getIngredientCountLabel(counts: IngredientCounts, t: Translator 
 }
 
 export function IngredientCountBadge({ count, kind }: {
-  count?: number; kind: typeof badgeKinds[number];
+  count: number; kind: typeof badgeKinds[number];
 }) {
   const { mode, ingredientBadgeColors } = useAppTheme();
   const backgroundColor = ingredientBadgeColors[kind];
   const color = mode === 'light' ? lightGaugeColors[kind] : darkGaugeColors[kind];
-  const isOverflow = count !== undefined && count > 99;
-  const iconSize = count === undefined ? 24 : countBadgeSize + 1;
+  const isOverflow = count > 99;
   // 문을 열 때 새 도면이 같은 배지를 그리므로 디코딩한 아이콘을 메모리에서 재사용한다.
   return (
-    <View style={[styles.badge, count === undefined && styles.legendBadge, { backgroundColor }]}>
+    <View style={[styles.badge, { backgroundColor }]}>
       <Image source={badgeIcons[kind]} contentFit="contain" tintColor={color} cachePolicy="memory-disk"
-        style={[count !== undefined && styles.countIcon, { width: iconSize, height: iconSize }]} accessible={false} />
-      {count !== undefined ? (
-        <Text style={[styles.count, { color }]} numberOfLines={1} maxFontSizeMultiplier={1}>{isOverflow ? '99+' : count}</Text>
-      ) : null}
+        style={[styles.countIcon, { width: countBadgeSize + 1, height: countBadgeSize + 1 }]} accessible={false} />
+      <Text style={[styles.count, { color }]} numberOfLines={1} maxFontSizeMultiplier={1}>{isOverflow ? '99+' : count}</Text>
     </View>
   );
 }
@@ -110,9 +107,6 @@ const styles = StyleSheet.create({
   leftRows: { alignItems: 'flex-start' },
   badgeRow: { flexDirection: 'row', gap: countBadgeGap },
   badge: { width: countBadgeSize, height: countBadgeSize, borderRadius: countBadgeSize / 2, alignItems: 'center', justifyContent: 'center' },
-  legendBadge: {
-    width: INGREDIENT_BADGE_SIZE, height: INGREDIENT_BADGE_SIZE, borderRadius: INGREDIENT_BADGE_SIZE / 2,
-  },
   countIcon: { position: 'absolute' },
   count: { textAlign: 'center', fontSize: 10, textAlignVertical: 'center',
     fontWeight: '700', fontVariant: ['tabular-nums'], includeFontPadding: false },

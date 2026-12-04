@@ -40,7 +40,7 @@ export function FridgeIngredientLegend({ onClose }: { onClose: () => void }) {
             accessibilityLabel={'description' in item ? `${t(item.title)}, ${t(item.description)}` : t(item.title)}>
             <View style={styles.itemHeader}>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                {'kind' in item ? <IngredientCountBadge kind={item.kind} />
+                {'kind' in item ? <IngredientCountBadge kind={item.kind} count={1} />
                   : <DoorModeArt storageMode={item.storageMode} size={22} style={styles.modeIcon} />}
               </View>
               <Text style={styles.itemTitle}>{t(item.title)}</Text>
