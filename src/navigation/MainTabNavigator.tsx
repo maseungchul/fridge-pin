@@ -46,13 +46,13 @@ const tabIcons = {
 };
 
 /** 터치 영역을 유지하면서 탭의 아이콘과 라벨에 누름 효과를 표시한다. */
-function MainTabButton({ children, disabled, scaleOnPress, onPressIn, onPressOut, onLongPress: _onLongPress,
-  ...props }: BottomTabBarButtonProps & { scaleOnPress: boolean }) {
+function MainTabButton({ children, disabled, onPressIn, onPressOut, onLongPress: _onLongPress,
+  ...props }: BottomTabBarButtonProps) {
   const pressProgress = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => {
     const progress = disabled ? 0 : pressProgress.get();
     return {
-      transform: [{ scale: scaleOnPress ? 1 - 0.1 * progress : 1 }],
+      transform: [{ scale: 1 - 0.1 * progress }],
       opacity: 1 - (1 - pressedOpacity) * progress,
     };
   });
@@ -182,7 +182,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
         paddingRight: spacing.sm + insets.right,
       }],
       tabBarButton: props => (
-        <MainTabButton {...props} disabled={isTabInteractionBlocked} scaleOnPress={route.name !== 'More'}
+        <MainTabButton {...props} disabled={isTabInteractionBlocked}
           accessibilityState={{ ...props.accessibilityState, selected: props['aria-selected'], disabled: isTabInteractionBlocked }}
           accessibilityElementsHidden={isTabInteractionBlocked}
           importantForAccessibility={isTabInteractionBlocked ? 'no-hide-descendants' : 'auto'}
