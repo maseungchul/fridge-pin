@@ -232,7 +232,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   headerButton: { width: HEADER_CONTENT_HEIGHT, height: HEADER_CONTENT_HEIGHT, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   leftButton: { marginLeft: -HEADER_ICON_INSET },
   rightButton: { marginRight: -HEADER_ICON_INSET },
-  listTabs: { marginHorizontal: spacing.md, marginBottom: spacing.xs },
+  listTabs: { marginHorizontal: spacing.md, marginBottom: 3 },
   listContent: { paddingBottom: spacing.lg },
   registrationHint: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
