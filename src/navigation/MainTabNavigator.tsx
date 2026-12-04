@@ -231,7 +231,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   tabContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 36, maxWidth: '100%' },
   selectedTabContent: {
     // SVG 안쪽의 빈 공간을 포함해 아이콘과 메뉴명 바깥 여백을 맞춘다.
-    gap: spacing.xs, paddingStart: 3, paddingEnd: 8, paddingVertical: 6,
+    gap: spacing.xs, paddingStart: 3, paddingEnd: 8, paddingVertical: 4,
   },
   selectedShoppingTabContent: { paddingStart: 6 },
   selectedTabBackground: {
