@@ -5,7 +5,7 @@
  * 탭바에서 하단 안전 영역을 확보하고, 재료 패널·소비 기록 처리 중에는 탭 입력을 막는다.
  * 장보기와 태그 관리에서 항목을 선택할 때는 하단 탭을 작업 도구막대로 전환한다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -14,7 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
-import { SlidingTabIndicator, TAB_INDICATOR_SIZE } from '@/components/SlidingTabIndicator';
+import { SlidingTabIndicator, TAB_INDICATOR_SIZE, TAB_INDICATOR_TRAVEL_DURATION } from '@/components/SlidingTabIndicator';
 import { getHomeControlSurface, HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
 import { HomeScreen } from '@/screens/HomeScreen';
 import type { TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
@@ -56,17 +56,26 @@ const tabIcons = {
   More: require('../../assets/tab-more.svg'),
 };
 
-/** 터치 영역을 유지하면서 탭 아이콘에 누름 효과를 표시한다. */
-function MainTabButton({ children, disabled, onPressIn, onPressOut, onLongPress: _onLongPress,
-  ...props }: BottomTabBarButtonProps) {
+/** 터치 영역을 유지하면서 아이콘의 누름 효과와 선택 시 높이 변화를 표시한다. */
+function MainTabButton({ children, disabled, focused, onPressIn, onPressOut, onLongPress: _onLongPress,
+  ...props }: BottomTabBarButtonProps & { focused: boolean }) {
   const pressProgress = useSharedValue(0);
+  const iconOffsetY = useSharedValue(focused ? -SELECTED_TAB_LIFT : 0);
   const animatedStyle = useAnimatedStyle(() => {
     const progress = disabled ? 0 : pressProgress.get();
     return {
-      transform: [{ scale: 1 - 0.1 * progress }],
+      transform: [{ translateY: iconOffsetY.get() }, { scale: 1 - 0.1 * progress }],
       opacity: 1 - (1 - pressedOpacity) * progress,
     };
   });
+
+  useLayoutEffect(() => {
+    // 원이 이동하는 동안 이전 아이콘은 내려오고 새 아이콘은 올라간다.
+    iconOffsetY.set(withTiming(focused ? -SELECTED_TAB_LIFT : 0, {
+      duration: TAB_INDICATOR_TRAVEL_DURATION,
+      reduceMotion: ReduceMotion.System,
+    }));
+  }, [focused, iconOffsetY]);
 
   useEffect(() => {
     if (disabled) pressProgress.set(0);
@@ -203,7 +212,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
         const selectedIcon = !isSearch && focused ? selectedTabIcons[route.name] : undefined;
 
         return (
-          <MainTabButton {...props} disabled={isTabInteractionBlocked}
+          <MainTabButton {...props} focused={focused} disabled={isTabInteractionBlocked}
             role={isSearch ? 'button' : props.role}
             aria-selected={isSearch ? undefined : focused}
             accessibilityState={{ ...props.accessibilityState,
@@ -211,7 +220,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
             accessibilityElementsHidden={isTabInteractionBlocked}
             importantForAccessibility={isTabInteractionBlocked ? 'no-hide-descendants' : 'auto'}
             style={[props.style, styles.button]}>
-            <View style={[styles.iconSlot, focused && styles.selectedTabIconSlot]}>
+            <View style={styles.iconSlot}>
               <Image source={selectedIcon ?? tabIcons[route.name]}
                 style={[styles.icon, route.name === 'Shopping' && styles.shoppingIcon]}
                 contentFit="contain" tintColor={focused ? colors.chilled : colors.textMuted}
@@ -266,7 +275,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   },
   button: { flex: 1, padding: 0, paddingHorizontal: spacing.xs, flexDirection: 'column', justifyContent: 'center' },
   iconSlot: { width: 44, height: 30, alignItems: 'center', justifyContent: 'center' },
-  selectedTabIconSlot: { top: -SELECTED_TAB_LIFT },
   icon: { width: 28, height: 28 },
   shoppingIcon: { width: 32, height: 32, transform: [{ translateY: -1 }] },
 }));

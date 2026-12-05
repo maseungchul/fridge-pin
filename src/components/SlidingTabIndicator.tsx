@@ -12,6 +12,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { createThemedStyles } from '@/theme/tokens';
 
 export const TAB_INDICATOR_SIZE = 6;
+export const TAB_INDICATOR_TRAVEL_DURATION = 120;
 
 interface SlidingTabIndicatorProps {
   tab: string;
@@ -64,7 +65,7 @@ export function SlidingTabIndicator({ tab, x, y }: SlidingTabIndicatorProps) {
     progress.set(0);
     progress.set(withSequence(
       ReduceMotion.System,
-      withTiming(1, { duration: 120, easing: Easing.bezier(0.24, 0.35, 0.82, 1) }),
+      withTiming(1, { duration: TAB_INDICATOR_TRAVEL_DURATION, easing: Easing.bezier(0.24, 0.35, 0.82, 1) }),
       withTiming(2, { duration: 70, easing: Easing.out(Easing.quad) }),
     ));
   });
