@@ -179,7 +179,7 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
         </FeedbackPressable> : <View style={[styles.headerButton, styles.rightButton]} />}
       </View>
       <IconChipTabs tabs={shoppingTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
-        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} style={styles.listTabs} />
+        activeTab={activeTab} onChange={openTab} interactionBlocked={isProcessing} animateIndicator style={styles.listTabs} />
       {!isLoading && !hasLoadError && !isPlannedTab && isSelecting && !hasRefrigerator ? (
         <View style={styles.registrationHint}>
           <Image source={require('../../assets/icon-important.svg')} style={styles.registrationHintIcon}

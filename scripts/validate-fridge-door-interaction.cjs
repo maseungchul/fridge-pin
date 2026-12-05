@@ -78,6 +78,7 @@ function createFixture({ hasRefrigerator = true } = {}) {
     'react-native-safe-area-context': {
       SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
     },
+    'react-native-reanimated': { ReduceMotion: { System: 'system' } },
     expo: {},
     'expo-image': { Image: 'Image' },
     'expo-sqlite': { useSQLiteContext: () => db },

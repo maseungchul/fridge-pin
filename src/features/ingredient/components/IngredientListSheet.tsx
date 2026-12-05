@@ -456,7 +456,7 @@ export function IngredientListSheet({ position, storageMode, layout, allIngredie
               </FeedbackPressable>
             </View>
             <IconChipTabs tabs={importTabs.map(tab => ({ ...tab, label: t(tab.label) }))}
-              activeTab={importSource} onChange={changeImportSource} interactionBlocked={isBusy} style={styles.importTabs} />
+              activeTab={importSource} onChange={changeImportSource} interactionBlocked={isBusy} animateIndicator style={styles.importTabs} />
             <View style={styles.pageContent}>
               {importSource !== 'purchased' ? (
                 <IngredientMoveQueueList key={importSource} fullScreen ingredients={importSource === 'queue' ? queuedIngredients : unassignedIngredients}
