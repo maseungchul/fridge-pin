@@ -51,7 +51,7 @@ const TAB_GROUP_WIDTH = NAVIGATION_TAB_WIDTH * tabGroupRoutes.length;
 
 const tabIcons = {
   Home: require('../../assets/tab-fridge.svg'),
-  Search: require('../../assets/tab-search.svg'),
+  Search: require('../../assets/search.svg'),
   Shopping: require('../../assets/tab-shopping.svg'),
   More: require('../../assets/tab-more.svg'),
 };
