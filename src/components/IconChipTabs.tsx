@@ -123,7 +123,13 @@ export function IconChipTabs<TabId extends string>({ tabs, activeTab, onChange, 
             <View style={[styles.indicator, selected && !indicatorPosition && styles.selectedIndicator]} />
             {icon != null && <Image source={icon} style={[styles.icon, { width: 16, height: 16 }]} contentFit="contain"
               tintColor={selected ? colors.chilled : colors.textMuted} accessible={false} />}
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+            <View style={styles.labelContainer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {/* 볼드 기준으로 폭을 확보해 선택 중에도 원의 목표 위치가 밀리지 않게 한다. */}
+              <Text style={[styles.label, styles.boldLabel, !selected && styles.hiddenLabel]}>{label}</Text>
+              {!selected && <View style={styles.regularLabel}>
+                <Text style={styles.label}>{label}</Text>
+              </View>}
+            </View>
           </FeedbackPressable>
         );
       })}
@@ -140,8 +146,11 @@ const getTabStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   selectedIndicator: { backgroundColor: colors.chilled },
   floatingIndicator: { position: 'absolute', top: 0, left: 0 },
   icon: { flexShrink: 0 },
-  label: { flexShrink: 1, color: colors.textMuted, fontSize: 15 },
-  selectedLabel: { color: colors.chilled, fontWeight: '600' },
+  labelContainer: { flexShrink: 1 },
+  label: { color: colors.textMuted, fontSize: 15 },
+  boldLabel: { color: colors.chilled, fontWeight: '700' },
+  hiddenLabel: { opacity: 0 },
+  regularLabel: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
 }));
 
 // 냉장고 구역과 칸 구조 선택지가 같은 캡슐 모양과 선택 색을 사용한다.
