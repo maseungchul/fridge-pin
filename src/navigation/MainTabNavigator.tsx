@@ -258,8 +258,9 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     borderTopWidth: 0, elevation: 0, shadowOpacity: 0,
   },
   pill: {
-    backgroundColor: mode === 'light' ? '#FCFBF8' : colors.navigationBackground,
-    borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999,
+    backgroundColor: mode === 'light' ? colors.surface : '#0D0D0D',
+    borderColor: mode === 'light' ? '#E4E4E4' : '#2A2A2A',
+    borderWidth: StyleSheet.hairlineWidth, borderRadius: 999,
   },
   tabGroup: { position: 'absolute', width: TAB_GROUP_WIDTH },
   tabItem: { flex: 0, width: NAVIGATION_TAB_WIDTH },
