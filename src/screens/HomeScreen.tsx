@@ -40,7 +40,7 @@ import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueu
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import { FRIDGE_HEADER_BUTTON_SIZE } from '@/features/fridge/components/fridgeDiagramLayout';
-import { getFridgeToolbarStyles, HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
+import { getFridgeToolbarStyles, getHomeControlSurface, HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { AppError, getErrorMessage } from '@/i18n/errors';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
@@ -713,8 +713,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   homeActions: { alignItems: 'center', paddingVertical: spacing.sm, paddingLeft: HOME_TOOLBAR_EDGE_SPACE,
     paddingRight: HOME_TOOLBAR_EDGE_SPACE + HOME_TOOLBAR_TOGGLE_OVERLAP },
   homeAction: { flex: 0, flexShrink: 0, maxWidth: undefined, minHeight: HOME_MENU_SIZE, flexDirection: 'row', gap: spacing.xs,
-    paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-    backgroundColor: colors.navigationBackground },
+    paddingHorizontal: spacing.sm, ...getHomeControlSurface(mode).pill },
   pressedHomeTool: { opacity: pressedOpacity },
   homeActionIcon: { width: 22, height: 22 },
   toolbarToggleIcon: { width: 22, height: 22 },
@@ -723,8 +722,7 @@ const getStyles = createThemedStyles(({ colors, fridgeDoorColors }, mode) => Sty
   toolbarDot: { position: 'absolute', top: -3, right: -2, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.chilled },
   toolbarDotOnToggle: { position: 'absolute', top: 7, right: 7, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.chilled },
   toolbarToggle: { zIndex: 1, width: HOME_MENU_SIZE, height: HOME_MENU_SIZE, flexShrink: 0, alignItems: 'center', justifyContent: 'center',
-    borderRadius: HOME_MENU_SIZE / 2, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-    backgroundColor: colors.navigationBackground },
+    ...getHomeControlSurface(mode).pill },
   diagram: {
     flex: 1,
   },

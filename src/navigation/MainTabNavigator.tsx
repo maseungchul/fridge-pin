@@ -15,7 +15,7 @@ import { Image } from 'expo-image';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
 import { SlidingTabIndicator, TAB_INDICATOR_SIZE } from '@/components/SlidingTabIndicator';
-import { HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
+import { getHomeControlSurface, HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
 import { HomeScreen } from '@/screens/HomeScreen';
 import type { TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
 import { ShoppingScreen, type ShoppingSelectionActions } from '@/screens/ShoppingScreen';
@@ -214,7 +214,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
             <View style={[styles.iconSlot, focused && styles.selectedTabIconSlot]}>
               <Image source={selectedIcon ?? tabIcons[route.name]}
                 style={[styles.icon, route.name === 'Shopping' && styles.shoppingIcon]}
-                contentFit="contain" tintColor={focused ? colors.chilled : isSearch ? colors.text : colors.textMuted}
+                contentFit="contain" tintColor={focused ? colors.chilled : colors.textMuted}
                 accessible={false} />
             </View>
           </MainTabButton>
@@ -257,11 +257,7 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
     backgroundColor: colors.background,
     borderTopWidth: 0, elevation: 0, shadowOpacity: 0,
   },
-  pill: {
-    backgroundColor: mode === 'light' ? colors.surface : '#0D0D0D',
-    borderColor: mode === 'light' ? '#E4E4E4' : '#2A2A2A',
-    borderWidth: StyleSheet.hairlineWidth, borderRadius: 999,
-  },
+  pill: getHomeControlSurface(mode).pill,
   tabGroup: { position: 'absolute', width: TAB_GROUP_WIDTH },
   tabItem: { flex: 0, width: NAVIGATION_TAB_WIDTH },
   searchItem: {

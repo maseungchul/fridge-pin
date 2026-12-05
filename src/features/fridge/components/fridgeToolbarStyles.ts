@@ -9,6 +9,15 @@ import { FRIDGE_TOOLBAR_ACTION_HEIGHT } from '@/features/fridge/components/fridg
 
 export const HOME_TOOLBAR_EDGE_SPACE = 8;
 
+// 홈 툴바 버튼과 하단 탭의 캡슐에 같은 표면을 적용한다.
+export const getHomeControlSurface = createThemedStyles(({ colors }, mode) => StyleSheet.create({
+  pill: {
+    backgroundColor: mode === 'light' ? colors.surface : '#0D0D0D',
+    borderColor: mode === 'light' ? '#E4E4E4' : '#2A2A2A',
+    borderWidth: StyleSheet.hairlineWidth, borderRadius: 999,
+  },
+}));
+
 export const getFridgeToolbarStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   toolbar: {
     flexShrink: 0, paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
