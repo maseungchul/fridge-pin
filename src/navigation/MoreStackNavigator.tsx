@@ -17,7 +17,8 @@ export type MoreStackParamList = {
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
 
-export function MoreStackNavigator({ onTabInteractionBlockedChange, onRefrigeratorDeleted, onTagSelectionModeChange }: {
+export function MoreStackNavigator({ floatingTabBarInset, onTabInteractionBlockedChange, onRefrigeratorDeleted, onTagSelectionModeChange }: {
+  floatingTabBarInset: number;
   onTabInteractionBlockedChange: (blocked: boolean) => void;
   onRefrigeratorDeleted: (navigate: () => void) => void;
   onTagSelectionModeChange: (actions: TagSelectionActions | null) => void;
@@ -30,12 +31,15 @@ export function MoreStackNavigator({ onTabInteractionBlockedChange, onRefrigerat
       contentStyle: { backgroundColor: colors.background },
     }}>
       <Stack.Screen name="MoreHome">
-        {props => <MoreScreen {...props} onTabInteractionBlockedChange={onTabInteractionBlockedChange}
+        {props => <MoreScreen {...props} floatingTabBarInset={floatingTabBarInset} onTabInteractionBlockedChange={onTabInteractionBlockedChange}
           onRefrigeratorDeleted={onRefrigeratorDeleted} />}
       </Stack.Screen>
-      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="Settings">
+        {props => <SettingsScreen {...props} floatingTabBarInset={floatingTabBarInset} />}
+      </Stack.Screen>
       <Stack.Screen name="IngredientTags">
-        {props => <IngredientTagManagementScreen {...props} onSelectionModeChange={onTagSelectionModeChange} />}
+        {props => <IngredientTagManagementScreen {...props} floatingTabBarInset={floatingTabBarInset}
+          onSelectionModeChange={onTagSelectionModeChange} />}
       </Stack.Screen>
     </Stack.Navigator>
   );

@@ -30,7 +30,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 type MoreScreenProps = CompositeScreenProps<
   NativeStackScreenProps<MoreStackParamList, 'MoreHome'>,
   BottomTabScreenProps<MainTabParamList, 'More'>
-> & { onTabInteractionBlockedChange: (blocked: boolean) => void; onRefrigeratorDeleted: (navigate: () => void) => void };
+> & { floatingTabBarInset: number; onTabInteractionBlockedChange: (blocked: boolean) => void; onRefrigeratorDeleted: (navigate: () => void) => void };
 
 const menuSections = [
   {
@@ -43,7 +43,7 @@ const menuSections = [
   },
 ] as const;
 
-export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrigeratorDeleted }: MoreScreenProps) {
+export function MoreScreen({ navigation, floatingTabBarInset, onTabInteractionBlockedChange, onRefrigeratorDeleted }: MoreScreenProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -96,7 +96,8 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
       <View style={styles.header}>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('tabs.more')}</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.lg + floatingTabBarInset }]}
+        scrollIndicatorInsets={{ bottom: floatingTabBarInset }} alwaysBounceVertical={false}>
         {menuSections.map((section, index) => (
           <View key={section.title} style={index > 0 && styles.sectionSeparator}>
             <View style={styles.sectionHeader}>
@@ -147,7 +148,7 @@ export function MoreScreen({ navigation, onTabInteractionBlockedChange, onRefrig
 const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   ...getHeaderStyles(mode),
-  content: { paddingTop: spacing.md, paddingBottom: spacing.lg },
+  content: { paddingTop: spacing.md },
   sectionSeparator: { marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sectionHeader: {
     minHeight: 44, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, justifyContent: 'center',

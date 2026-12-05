@@ -34,7 +34,6 @@ export type MainTabParamList = {
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const TAB_BUTTON_SIZE = 50;
-const TAB_BAR_TOP_PADDING = 12;
 const SELECTED_TAB_LIFT = 5;
 const NAVIGATION_TAB_WIDTH = 64;
 // 툴바의 행 간격과 마지막 도구 뒤쪽 여백을 합친 값에 맞춘다.
@@ -111,6 +110,7 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   const tabBarContentWidth = TAB_GROUP_WIDTH + TAB_GROUP_SEARCH_GAP + TAB_BUTTON_SIZE;
   const horizontalPadding = Math.max(insets.left, insets.right, (width - tabBarContentWidth) / 2);
   const bottomPadding = Math.max(insets.bottom, spacing.xs);
+  const floatingTabBarInset = TAB_BUTTON_SIZE + bottomPadding;
   const { t } = useTranslation();
   const tabLabels = {
     Home: t('tabs.fridge'),
@@ -178,11 +178,12 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarLabelVisibilityMode: 'unlabeled',
       tabBarAccessibilityLabel: tabLabels[route.name],
       sceneStyle: styles.scene,
-      tabBarStyle: [styles.tabBar, {
-        height: TAB_BUTTON_SIZE + (route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING) + bottomPadding,
-        paddingTop: route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING,
-        paddingBottom: bottomPadding,
-        paddingHorizontal: horizontalPadding,
+      tabBarStyle: [styles.tabBar, route.name === 'Home' ? {
+        height: floatingTabBarInset, paddingBottom: bottomPadding, paddingHorizontal: horizontalPadding,
+      } : {
+        position: 'absolute', zIndex: 1, backgroundColor: 'transparent',
+        height: TAB_BUTTON_SIZE, bottom: bottomPadding, start: horizontalPadding, end: horizontalPadding,
+        paddingBottom: 0, paddingHorizontal: 0,
       }],
       tabBarBackground: () => {
         const tabIndex = tabGroupRoutes.indexOf(route.name);
@@ -192,9 +193,9 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
           + iconCenterOffset - TAB_INDICATOR_SIZE / 2;
         return (
           <View style={[styles.tabGroup, {
-            top: route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING,
-            start: horizontalPadding,
-            bottom: bottomPadding,
+            top: 0,
+            start: route.name === 'Home' ? horizontalPadding : 0,
+            bottom: route.name === 'Home' ? bottomPadding : 0,
           }]}>
             <View style={[StyleSheet.absoluteFill, styles.pill]} />
             {tabIndex >= 0 && (
@@ -237,10 +238,12 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
           importRequest={importRequest} onImportRequestChange={setImportRequest} />}
       </Tab.Screen>
       <Tab.Screen name="Shopping">
-        {props => <ShoppingScreen {...props} onSelectionModeChange={handleShoppingSelectionChange} onRequestIngredientImport={setImportRequest} />}
+        {props => <ShoppingScreen {...props} floatingTabBarInset={floatingTabBarInset}
+          onSelectionModeChange={handleShoppingSelectionChange} onRequestIngredientImport={setImportRequest} />}
       </Tab.Screen>
       <Tab.Screen name="More">
-        {() => <MoreStackNavigator onTabInteractionBlockedChange={setIsTabInteractionBlocked} onTagSelectionModeChange={handleTagSelectionChange}
+        {() => <MoreStackNavigator floatingTabBarInset={floatingTabBarInset}
+          onTabInteractionBlockedChange={setIsTabInteractionBlocked} onTagSelectionModeChange={handleTagSelectionChange}
           onRefrigeratorDeleted={navigate => {
             clearDeletedRefrigerator.current?.();
             navigateAfterDelete.current = navigate;

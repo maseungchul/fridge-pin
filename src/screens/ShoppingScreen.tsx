@@ -42,6 +42,7 @@ type ShoppingScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Shopping'>,
   NativeStackScreenProps<RootStackParamList>
 > & {
+  floatingTabBarInset: number;
   onSelectionModeChange: (actions: ShoppingSelectionActions | null) => void;
   onRequestIngredientImport: (request: IngredientImportRequest) => void;
 };
@@ -53,7 +54,7 @@ const shoppingTabs = [
 
 type ShoppingTab = (typeof shoppingTabs)[number]['id'];
 
-export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIngredientImport }: ShoppingScreenProps) {
+export function ShoppingScreen({ navigation, floatingTabBarInset = 0, onSelectionModeChange, onRequestIngredientImport }: ShoppingScreenProps) {
   const { mode, colors } = useAppTheme();
   const styles = getStyles(mode);
   const { t } = useTranslation();
@@ -202,7 +203,9 @@ export function ShoppingScreen({ navigation, onSelectionModeChange, onRequestIng
           selectedCount={isSelecting ? selectedIds.length : undefined} />
         <FlatList
           data={items} extraData={selectedIds} keyExtractor={item => item.id} indicatorStyle={mode === 'dark' ? 'white' : 'black'}
-          contentContainerStyle={items.length === 0 ? styles.emptyList : styles.listContent}
+          contentContainerStyle={[items.length === 0 ? styles.emptyList : styles.listContent,
+            !isSelecting && { paddingBottom: floatingTabBarInset + (items.length > 0 ? spacing.lg : 0) }]}
+          scrollIndicatorInsets={{ bottom: isSelecting ? 0 : floatingTabBarInset }}
           ListEmptyComponent={(
             <EmptyListState key={activeTab} message={t(isPlannedTab ? 'shopping.empty' : 'shopping.purchasedEmpty')}
               description={t(isPlannedTab ? 'shopping.emptyGuide' : 'shopping.purchasedEmptyGuide')} />

@@ -33,7 +33,8 @@ export interface TagSelectionActions {
   onDelete: () => void;
 }
 
-export function IngredientTagManagementScreen({ navigation, onSelectionModeChange }: NativeStackScreenProps<MoreStackParamList, 'IngredientTags'> & {
+export function IngredientTagManagementScreen({ navigation, floatingTabBarInset, onSelectionModeChange }: NativeStackScreenProps<MoreStackParamList, 'IngredientTags'> & {
+  floatingTabBarInset: number;
   onSelectionModeChange: (actions: TagSelectionActions | null) => void;
 }) {
   const { colors, mode } = useAppTheme();
@@ -234,7 +235,9 @@ export function IngredientTagManagementScreen({ navigation, onSelectionModeChang
         </Pressable>
         <FlatList ref={list} data={loadError ? [] : listTags} extraData={selectedIds} keyExtractor={tag => tag.id}
           onContentSizeChange={revealNewTag} onLayout={revealNewTag}
-          contentContainerStyle={[styles.content, !loadError && !!tags?.length && listTags.length > 0 && styles.contentBelowSummary]}
+          contentContainerStyle={[styles.content, !loadError && !!tags?.length && listTags.length > 0 && styles.contentBelowSummary,
+            !selectedIds && { paddingBottom: spacing.md + floatingTabBarInset }]}
+          scrollIndicatorInsets={{ bottom: selectedIds ? 0 : floatingTabBarInset }}
           keyboardShouldPersistTaps={selectedIds ? 'handled' : 'never'}
           ListFooterComponentStyle={isAdding ? styles.listFooter : undefined}
           ListFooterComponent={isAdding ? <Pressable accessible={false} style={styles.listFooter} onPress={Keyboard.dismiss} /> : undefined}

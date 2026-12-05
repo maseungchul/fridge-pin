@@ -25,7 +25,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import type { ThemePreference } from '@/theme/ThemeProvider';
 import { HEADER_CONTENT_HEIGHT, COMPACT_HEADER_ICON_SIZE, getCompactHeaderStyles } from '@/theme/headerStyles';
 
-type SettingsScreenProps = NativeStackScreenProps<MoreStackParamList, 'Settings'>;
+type SettingsScreenProps = NativeStackScreenProps<MoreStackParamList, 'Settings'> & { floatingTabBarInset: number };
 
 const languages = Object.keys(languageNames) as AppLanguage[];
 const themes = { system: 'settings.themeSystem', light: 'settings.themeLight', dark: 'settings.themeDark' } as const;
@@ -36,7 +36,7 @@ const themeIcons = {
   dark: require('../../assets/theme-dark.svg'),
 };
 
-export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
+export function SettingsScreen({ navigation, route, floatingTabBarInset }: SettingsScreenProps) {
   const { mode, preference, colors, changeTheme, isChangingTheme } = useAppTheme();
   const styles = getStyles(mode);
   const { t, language, changeLanguage, isChangingLanguage } = useTranslation();
@@ -68,7 +68,8 @@ export function SettingsScreen({ navigation, route }: SettingsScreenProps) {
         </FeedbackPressable>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{t(`settings.${section}`)}</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: spacing.lg * 2 + floatingTabBarInset }]}
+        scrollIndicatorInsets={{ bottom: floatingTabBarInset }} alwaysBounceVertical={false}>
         {section === 'language' ? <View style={styles.section}>
           <View style={styles.options}>
             {languages.map(option => (
@@ -193,7 +194,6 @@ const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingBottom: spacing.lg,
   },
   ...getCompactHeaderStyles(mode),
   header: { ...getCompactHeaderStyles(mode).header, gap: 0 },
