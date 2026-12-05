@@ -7,6 +7,8 @@ import { StyleSheet } from 'react-native';
 import { createThemedStyles, spacing } from '@/theme/tokens';
 import { FRIDGE_TOOLBAR_ACTION_HEIGHT } from '@/features/fridge/components/fridgeDiagramLayout';
 
+export const HOME_TOOLBAR_EDGE_SPACE = 8;
+
 export const getFridgeToolbarStyles = createThemedStyles(({ colors }) => StyleSheet.create({
   toolbar: {
     flexShrink: 0, paddingHorizontal: spacing.md, paddingVertical: spacing.xs,

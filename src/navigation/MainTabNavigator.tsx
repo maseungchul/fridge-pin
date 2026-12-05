@@ -1,22 +1,21 @@
 /**
  * @file
- * 공통 하단 탭에서 선택한 탭의 아이콘과 메뉴명을 녹색 배경으로 함께 강조한다.
+ * 공통 하단 탭에는 이동 메뉴를 묶어 표시하고 검색 버튼은 오른쪽에 따로 둔다.
  * 냉장고·재료·장보기 입력은 상위 Stack에서 열어 입력 중에는 탭을 표시하지 않는다.
  * 탭바에서 하단 안전 영역을 확보하고, 재료 패널·소비 기록 처리 중에는 탭 입력을 막는다.
  * 장보기와 태그 관리에서 항목을 선택할 때는 하단 탭을 작업 도구막대로 전환한다.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import Animated, {
-  Easing, FadeIn, FadeInRight, FadeOut, LinearTransition, ReduceMotion,
-  useAnimatedStyle, useSharedValue, withTiming,
-} from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SelectionToolbar, SelectionToolbarButton } from '@/components/SelectionToolbar';
+import { SlidingTabIndicator, TAB_INDICATOR_SIZE } from '@/components/SlidingTabIndicator';
+import { HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
 import { HomeScreen } from '@/screens/HomeScreen';
 import type { TagSelectionActions } from '@/screens/IngredientTagManagementScreen';
 import { ShoppingScreen, type ShoppingSelectionActions } from '@/screens/ShoppingScreen';
@@ -34,16 +33,21 @@ export type MainTabParamList = {
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const tabContentTransition = LinearTransition.duration(200).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
-const tabLabelEntering = FadeInRight.duration(200).withInitialValues({ opacity: 0, translateX: 8 })
-  .easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
-const tabBackgroundEntering = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
-const tabBackgroundExiting = FadeOut.duration(120).reduceMotion(ReduceMotion.System);
+const TAB_BUTTON_SIZE = 50;
+const TAB_BAR_TOP_PADDING = 12;
+const SELECTED_TAB_LIFT = 5;
+const NAVIGATION_TAB_WIDTH = 64;
+// 툴바의 행 간격과 마지막 도구 뒤쪽 여백을 합친 값에 맞춘다.
+const TAB_GROUP_SEARCH_GAP = spacing.xs + HOME_TOOLBAR_EDGE_SPACE;
 const selectedTabIcons = {
   Home: require('../../assets/tab-fridge-filled.svg'),
   Shopping: require('../../assets/tab-shopping-filled.svg'),
   More: require('../../assets/tab-more-filled.svg'),
 };
+
+// 이동 탭의 표시 순서는 화면 등록 순서와 같다.
+const tabGroupRoutes = Object.keys(selectedTabIcons);
+const TAB_GROUP_WIDTH = NAVIGATION_TAB_WIDTH * tabGroupRoutes.length;
 
 const tabIcons = {
   Home: require('../../assets/tab-fridge.svg'),
@@ -52,7 +56,7 @@ const tabIcons = {
   More: require('../../assets/tab-more.svg'),
 };
 
-/** 터치 영역을 유지하면서 탭의 아이콘과 라벨에 누름 효과를 표시한다. */
+/** 터치 영역을 유지하면서 탭 아이콘에 누름 효과를 표시한다. */
 function MainTabButton({ children, disabled, onPressIn, onPressOut, onLongPress: _onLongPress,
   ...props }: BottomTabBarButtonProps) {
   const pressProgress = useSharedValue(0);
@@ -95,6 +99,9 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
   const styles = getStyles(mode);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const tabBarContentWidth = TAB_GROUP_WIDTH + TAB_GROUP_SEARCH_GAP + TAB_BUTTON_SIZE;
+  const horizontalPadding = Math.max(insets.left, insets.right, (width - tabBarContentWidth) / 2);
+  const bottomPadding = Math.max(insets.bottom, spacing.xs);
   const { t } = useTranslation();
   const tabLabels = {
     Home: t('tabs.fridge'),
@@ -163,29 +170,53 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       tabBarAccessibilityLabel: tabLabels[route.name],
       sceneStyle: styles.scene,
       tabBarStyle: [styles.tabBar, {
-        height: 50 + insets.bottom,
-        paddingBottom: insets.bottom,
-        paddingLeft: spacing.sm + insets.left,
-        paddingRight: spacing.sm + insets.right,
+        height: TAB_BUTTON_SIZE + (route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING) + bottomPadding,
+        paddingTop: route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING,
+        paddingBottom: bottomPadding,
+        paddingHorizontal: horizontalPadding,
       }],
+      tabBarBackground: () => {
+        const tabIndex = tabGroupRoutes.indexOf(route.name);
+        // 장보기 원은 카트 바퀴 사이에 맞춘다.
+        const iconCenterOffset = route.name === 'Shopping' ? 2 : 0;
+        const indicatorX = NAVIGATION_TAB_WIDTH * (tabIndex + 0.5)
+          + iconCenterOffset - TAB_INDICATOR_SIZE / 2;
+        return (
+          <View style={[styles.tabGroup, {
+            top: route.name === 'Home' ? 0 : TAB_BAR_TOP_PADDING,
+            start: horizontalPadding,
+            bottom: bottomPadding,
+          }]}>
+            <View style={[StyleSheet.absoluteFill, styles.pill]} />
+            {tabIndex >= 0 && (
+              <SlidingTabIndicator tab={route.name} x={indicatorX}
+                y={TAB_BUTTON_SIZE - 9 - TAB_INDICATOR_SIZE / 2} />
+            )}
+          </View>
+        );
+      },
+      tabBarItemStyle: route.name === 'Search'
+        ? [styles.tabItem, styles.pill, styles.searchItem] : styles.tabItem,
       tabBarButton: props => {
-        const focused = props['aria-selected'] === true;
-        const icon = focused && route.name !== 'Search' ? selectedTabIcons[route.name] : tabIcons[route.name];
+        const isSearch = route.name === 'Search';
+        const focused = !isSearch && props['aria-selected'] === true;
+        const selectedIcon = !isSearch && focused ? selectedTabIcons[route.name] : undefined;
 
         return (
           <MainTabButton {...props} disabled={isTabInteractionBlocked}
-            accessibilityState={{ ...props.accessibilityState, selected: focused, disabled: isTabInteractionBlocked }}
+            role={isSearch ? 'button' : props.role}
+            aria-selected={isSearch ? undefined : focused}
+            accessibilityState={{ ...props.accessibilityState,
+              selected: isSearch ? undefined : focused, disabled: isTabInteractionBlocked }}
             accessibilityElementsHidden={isTabInteractionBlocked}
             importantForAccessibility={isTabInteractionBlocked ? 'no-hide-descendants' : 'auto'}
             style={[props.style, styles.button]}>
-            <Animated.View layout={tabContentTransition}
-              style={[styles.tabContent, focused && styles.selectedTabContent,
-                focused && route.name === 'Shopping' && styles.selectedShoppingTabContent]}>
-              {focused && <Animated.View entering={tabBackgroundEntering} exiting={tabBackgroundExiting} style={styles.selectedTabBackground} />}
-              <Image source={icon} style={[styles.icon, route.name === 'Shopping' && styles.shoppingIcon]}
-                contentFit="contain" tintColor={focused ? colors.chilled : colors.textMuted} accessible={false} />
-              {focused && <Animated.Text entering={tabLabelEntering} numberOfLines={1} style={styles.label}>{tabLabels[route.name]}</Animated.Text>}
-            </Animated.View>
+            <View style={[styles.iconSlot, focused && styles.selectedTabIconSlot]}>
+              <Image source={selectedIcon ?? tabIcons[route.name]}
+                style={[styles.icon, route.name === 'Shopping' && styles.shoppingIcon]}
+                contentFit="contain" tintColor={focused ? colors.chilled : isSearch ? colors.text : colors.textMuted}
+                accessible={false} />
+            </View>
           </MainTabButton>
         );
       },
@@ -199,13 +230,6 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
       <Tab.Screen name="Shopping">
         {props => <ShoppingScreen {...props} onSelectionModeChange={handleShoppingSelectionChange} onRequestIngredientImport={setImportRequest} />}
       </Tab.Screen>
-      {/* 검색은 별도 화면으로 열어 현재 탭의 선택 상태를 유지한다. */}
-      <Tab.Screen name="Search" component={EmptySearchTab} listeners={{
-        tabPress: event => {
-          event.preventDefault();
-          openSearch();
-        },
-      }} />
       <Tab.Screen name="More">
         {() => <MoreStackNavigator onTabInteractionBlockedChange={setIsTabInteractionBlocked} onTagSelectionModeChange={handleTagSelectionChange}
           onRefrigeratorDeleted={navigate => {
@@ -214,6 +238,13 @@ export function MainTabNavigator({ takeIngredientFormResult, takeIngredientSearc
             setIsDeleteTransition(true);
           }} />}
       </Tab.Screen>
+      {/* 검색은 별도 화면으로 열어 현재 탭의 선택 상태를 유지한다. */}
+      <Tab.Screen name="Search" component={EmptySearchTab} listeners={{
+        tabPress: event => {
+          event.preventDefault();
+          openSearch();
+        },
+      }} />
     </Tab.Navigator>
   );
 }
@@ -223,22 +254,22 @@ function EmptySearchTab() { return null; }
 const getStyles = createThemedStyles(({ colors }, mode) => StyleSheet.create({
   scene: { backgroundColor: colors.background },
   tabBar: {
-    backgroundColor: colors.navigationBackground, paddingTop: 0,
-    borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth,
-    elevation: 0, shadowOpacity: 0,
+    backgroundColor: colors.background,
+    borderTopWidth: 0, elevation: 0, shadowOpacity: 0,
   },
-  button: { minHeight: 44, borderRadius: 18, padding: 0, flexDirection: 'column', justifyContent: 'center' },
-  tabContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 36, maxWidth: '100%' },
-  selectedTabContent: {
-    // SVG 안쪽의 빈 공간을 포함해 아이콘과 메뉴명 바깥 여백을 맞춘다.
-    gap: spacing.xs, paddingStart: 3, paddingEnd: 8, paddingVertical: 4,
+  pill: {
+    backgroundColor: mode === 'light' ? '#FCFBF8' : colors.navigationBackground,
+    borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999,
   },
-  selectedShoppingTabContent: { paddingStart: 6 },
-  selectedTabBackground: {
-    ...StyleSheet.absoluteFill, borderRadius: 6,
-    backgroundColor: mode === 'light' ? `${colors.chipSelected}B3` : `${colors.chilledBackground}80`,
+  tabGroup: { position: 'absolute', width: TAB_GROUP_WIDTH },
+  tabItem: { flex: 0, width: NAVIGATION_TAB_WIDTH },
+  searchItem: {
+    alignSelf: 'flex-end', marginStart: TAB_GROUP_SEARCH_GAP,
+    width: TAB_BUTTON_SIZE, height: TAB_BUTTON_SIZE,
   },
+  button: { flex: 1, padding: 0, paddingHorizontal: spacing.xs, flexDirection: 'column', justifyContent: 'center' },
+  iconSlot: { width: 44, height: 30, alignItems: 'center', justifyContent: 'center' },
+  selectedTabIconSlot: { top: -SELECTED_TAB_LIFT },
   icon: { width: 28, height: 28 },
   shoppingIcon: { width: 32, height: 32, transform: [{ translateY: -1 }] },
-  label: { flexShrink: 1, fontSize: 14, color: colors.chilled },
 }));

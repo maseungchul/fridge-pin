@@ -40,7 +40,7 @@ import { useIngredientMoveQueue } from '@/features/ingredient/IngredientMoveQueu
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import type { MainTabParamList } from '@/navigation/MainTabNavigator';
 import { FRIDGE_HEADER_BUTTON_SIZE } from '@/features/fridge/components/fridgeDiagramLayout';
-import { getFridgeToolbarStyles } from '@/features/fridge/components/fridgeToolbarStyles';
+import { getFridgeToolbarStyles, HOME_TOOLBAR_EDGE_SPACE } from '@/features/fridge/components/fridgeToolbarStyles';
 import { useTranslation } from '@/i18n/LanguageProvider';
 import { AppError, getErrorMessage } from '@/i18n/errors';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
@@ -60,7 +60,6 @@ type HomeScreenProps = CompositeScreenProps<
 const EMPTY_PREVIEW_ROWS = [{ id: 'top', doorCount: 1 }, { id: 'bottom', doorCount: 1 }];
 const HOME_MENU_SIZE = 40;
 const HOME_TOOL_LABEL_SIZE = 14;
-const HOME_TOOLBAR_EDGE_SPACE = 8;
 const HOME_TOOLBAR_TOGGLE_OVERLAP = HOME_MENU_SIZE / 2 + spacing.xs;
 const UNSEEN_CONSUMED_STORAGE_KEY = 'ingredients.hasUnseenConsumed';
 const EMPTY_INGREDIENT_DRAFT: IngredientDraft = { name: '', quantity: '', memo: '', expirationDate: null };
